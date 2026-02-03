@@ -2,7 +2,7 @@
 
 import { Room, RoomEvent } from "livekit-client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getHearingVolume, isAudible, type CrewMember, type ShipMap } from "@/lib/map";
+import { getHearingVolume, type CrewMember, type ShipMap } from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 
 type AudioHudProps = {
@@ -111,18 +111,6 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     }
   }, [micEnabled]);
 
-  const nearbyCount = useMemo(() => {
-    const identity = identityRef.current;
-    const local = {
-      roomId: localMember.roomId,
-      x: localMember.x,
-      y: localMember.y
-    };
-    return crew.filter(
-      (member) => member.id !== identity && isAudible(map, local, member)
-    ).length;
-  }, [crew, localMember, map]);
-
   const applyVolumes = () => {
     const room = roomRef.current;
     if (!room) return;
@@ -212,15 +200,14 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     <div className="hud">
       <div className="hud-row">
         <div>
-          <div className="kicker">Audio status</div>
+          <div className="kicker">Status</div>
           <strong>{map.rooms.find((room) => room.id === localRoomId)?.name ?? "Bridge"}</strong>
         </div>
         <span className="badge">{status}</span>
       </div>
       <div className="hud-row">
         <span className="tag">Mic: {micEnabled ? "Open" : "Muted"}</span>
-        <span className="tag">Spatial: {deafened ? "Off" : "On"}</span>
-        <span className="tag">Nearby: {nearbyCount}</span>
+        <span className="tag">{deafened ? "Deafened" : "Hearing"}</span>
       </div>
       <div className="hud-row">
         {status === "connected" ? (
@@ -242,10 +229,6 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
         <button className="button ghost" onClick={toggleDeafen}>
           {deafened ? "Undeafen" : "Deafen"}
         </button>
-      </div>
-      <div className="hud-row">
-        <span className="kicker">Spatial mix</span>
-        <span className="tag">Proximity falloff</span>
       </div>
       {status === "error" && (
         <div className="hud-row">

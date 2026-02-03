@@ -246,11 +246,34 @@ export default function ShipShell() {
       const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
       const nextRoom = getRoomAt(shipMap, next.x, next.y);
       if (!currentRoom || !nextRoom) return;
-      if (!canTraverseDoor(currentRoom, nextRoom)) return;
+      if (!canTraverseDoor(shipMap, currentRoom, nextRoom, localPosition, next)) return;
       moveTo(next.x, next.y, nextRoom.id);
     },
     [localPosition.x, localPosition.y, moveTo, shipMap]
   );
+
+  const toggleDoorById = useCallback((doorId: string) => {
+    setShipMap((prev) => ({
+      ...prev,
+      doors: prev.doors?.map((door) =>
+        (door.doorId ?? door.id) === doorId ? { ...door, open: !door.open } : door
+      )
+    }));
+  }, []);
+
+  const toggleNearbyDoor = useCallback(() => {
+    const doors = shipMap.doors ?? [];
+    const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
+    if (!currentRoom) return;
+    const nearby = doors.find(
+      (door) =>
+        (door.roomId === currentRoom.id || door.connectsTo === currentRoom.id) &&
+        Math.abs(door.x - localPosition.x) + Math.abs(door.y - localPosition.y) <= 1
+    );
+    if (nearby) {
+      toggleDoorById(nearby.doorId ?? nearby.id);
+    }
+  }, [localPosition.x, localPosition.y, shipMap.doors, toggleDoorById]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -270,11 +293,15 @@ export default function ShipShell() {
         event.preventDefault();
         nudgePosition(1, 0);
       }
+      if (event.key === "e" || event.key === "E") {
+        event.preventDefault();
+        toggleNearbyDoor();
+      }
     };
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [nudgePosition]);
+  }, [nudgePosition, toggleNearbyDoor]);
 
   const activeCrew = useMemo(() => {
     if (!callsign || !guestId) return crew;
@@ -298,14 +325,17 @@ export default function ShipShell() {
     return { canHear: audible, canHearMe: audible };
   }, [activeCrew, guestId, localRoomId, localPosition.x, localPosition.y, shipMap]);
 
-  const toggleDoor = useCallback((roomId: string) => {
-    setShipMap((prev) => ({
-      ...prev,
-      rooms: prev.rooms.map((room) =>
-        room.id === roomId ? { ...room, doorClosed: !room.doorClosed } : room
-      )
-    }));
-  }, []);
+  const hearingNote = useMemo(() => {
+    if (hearingLists.canHearMe.length === 0) {
+      return "Nobody can hear you right now.";
+    }
+    const names = hearingLists.canHearMe.map((member) => member.name).join(", ");
+    const sameRoom = hearingLists.canHearMe.every((member) => member.roomId === localRoomId);
+    if (sameRoom) {
+      return `${names} can hear you because they are in the same room.`;
+    }
+    return `${names} can hear you because they are in your vicinity.`;
+  }, [hearingLists.canHearMe, localRoomId]);
 
   const launchWidget = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -343,33 +373,12 @@ export default function ShipShell() {
             </button>
           </div>
           <div style={{ display: "grid", gap: 10 }}>
-            <span className="kicker">Room rules</span>
-            <div className="tag">Open: proximity audio inside the room</div>
-            <div className="tag">Private: close the door to lock + isolate</div>
-            <div className="tag">All-hands: everyone hears everyone</div>
-          </div>
-          <div className="door-controls">
-            <span className="kicker">Door controls</span>
-            {shipMap.rooms.map((room) => (
-              <div key={room.id} className="door-row">
-                <div>
-                  <strong>{room.name}</strong>
-                  <span className={`door-state ${room.doorClosed ? "closed" : "open"}`}>
-                    {room.doorClosed ? "Closed" : "Open"}
-                  </span>
-                </div>
-                <button className="button secondary" onClick={() => toggleDoor(room.id)}>
-                  {room.doorClosed ? "Open" : "Close"}
-                </button>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "grid", gap: 10 }}>
             <span className="kicker">Position</span>
             <div className="tag">
               Grid: {localPosition.x}, {localPosition.y}
             </div>
             <div className="tag">WASD / Arrow keys to move</div>
+            <div className="tag">Press E to toggle nearby doors</div>
             <div style={{ display: "grid", gap: 6 }}>
               <button className="button secondary" onClick={() => nudgePosition(0, -1)}>
                 Nudge up
@@ -402,13 +411,14 @@ export default function ShipShell() {
             localRoomId={localRoomId}
             localPosition={localPosition}
             onTileSelect={handleTileSelect}
+            onDoorToggle={toggleDoorById}
           />
       </section>
 
       <aside className="panel" style={{ display: "grid", gap: 20 }}>
         <div>
           <div className="panel-header">
-            <span className="panel-title">Audio console</span>
+            <span className="panel-title">Audio</span>
           </div>
           <AudioHud
             map={shipMap}
@@ -419,9 +429,10 @@ export default function ShipShell() {
         </div>
         <div>
           <div className="panel-header">
-            <span className="panel-title">Hearing range</span>
+            <span className="panel-title">Hearing</span>
             <span className="badge">{hearingLists.canHear.length} in range</span>
           </div>
+          <p className="hearing-note">{hearingNote}</p>
           <HearingLists
             map={shipMap}
             canHear={hearingLists.canHear}

@@ -156,14 +156,6 @@ export default function EditorPage() {
                     ))}
                   </select>
                 </label>
-                <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input
-                    type="checkbox"
-                    checked={selectedRoom.doorClosed ?? false}
-                    onChange={(event) => updateRoom({ doorClosed: event.target.checked })}
-                  />
-                  <span className="kicker">Door closed</span>
-                </label>
                 <div style={{ display: "grid", gap: 8 }}>
                   <span className="kicker">Layout</span>
                   <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>

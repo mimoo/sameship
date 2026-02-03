@@ -3,6 +3,7 @@
 import {
   HEARING_RANGE,
   getDistance,
+  getDoorAt,
   getMapBounds,
   getRoomAt,
   isAudible,
@@ -17,6 +18,7 @@ type ShipMapProps = {
   localRoomId: string;
   localPosition: { x: number; y: number };
   onTileSelect?: (x: number, y: number, roomId: string) => void;
+  onDoorToggle?: (doorId: string) => void;
 };
 
 const getTileClass = (roomType?: string) => {
@@ -32,7 +34,8 @@ export default function ShipMap({
   localId,
   localRoomId,
   localPosition,
-  onTileSelect
+  onTileSelect,
+  onDoorToggle
 }: ShipMapProps) {
   const bounds = getMapBounds(map);
   const gridStyle = {
@@ -57,19 +60,83 @@ export default function ShipMap({
   for (let y = 1; y <= bounds.height; y += 1) {
     for (let x = 1; x <= bounds.width; x += 1) {
       const room = getRoomAt(map, x, y);
+      const door = getDoorAt(map, x, y);
       const inRange =
         room?.id === localRoomId &&
-        getDistance({ x, y }, localPosition) <= HEARING_RANGE + 0.35;
-      const doorClosed = room?.doorClosed;
+        getDistance({ x, y }, localPosition) <= HEARING_RANGE + 0.2;
+
+      const neighborTop = getRoomAt(map, x, y - 1);
+      const neighborRight = getRoomAt(map, x + 1, y);
+      const neighborBottom = getRoomAt(map, x, y + 1);
+      const neighborLeft = getRoomAt(map, x - 1, y);
+      const doorTop = getDoorAt(map, x, y - 1);
+      const doorRight = getDoorAt(map, x + 1, y);
+      const doorBottom = getDoorAt(map, x, y + 1);
+      const doorLeft = getDoorAt(map, x - 1, y);
+
+      let wallTop = Boolean(room && (!neighborTop || neighborTop.id !== room.id));
+      let wallRight = Boolean(room && (!neighborRight || neighborRight.id !== room.id));
+      let wallBottom = Boolean(room && (!neighborBottom || neighborBottom.id !== room.id));
+      let wallLeft = Boolean(room && (!neighborLeft || neighborLeft.id !== room.id));
+
+      let doorSide: "top" | "right" | "bottom" | "left" | null = null;
+      if (door && room) {
+        if (neighborTop?.id === door.connectsTo) doorSide = "top";
+        if (neighborRight?.id === door.connectsTo) doorSide = "right";
+        if (neighborBottom?.id === door.connectsTo) doorSide = "bottom";
+        if (neighborLeft?.id === door.connectsTo) doorSide = "left";
+        if (door.open && doorSide) {
+          if (doorSide === "top") wallTop = false;
+          if (doorSide === "right") wallRight = false;
+          if (doorSide === "bottom") wallBottom = false;
+          if (doorSide === "left") wallLeft = false;
+        }
+      }
+
+      if (room) {
+        if (doorTop?.open && doorTop.connectsTo === room.id) wallTop = false;
+        if (doorRight?.open && doorRight.connectsTo === room.id) wallRight = false;
+        if (doorBottom?.open && doorBottom.connectsTo === room.id) wallBottom = false;
+        if (doorLeft?.open && doorLeft.connectsTo === room.id) wallLeft = false;
+      }
+
+      const wallWidth = "3px";
+      const thinWidth = "1px";
+      const wallColor = "rgba(82, 214, 255, 0.45)";
+      const doorColor = "rgba(255, 184, 107, 0.9)";
       tiles.push(
         <button
           key={`${x}-${y}`}
           type="button"
           className={`${getTileClass(room?.type)}${inRange ? " tile-in-range" : ""}${
-            doorClosed ? " tile-locked" : ""
+            door ? ` tile-door ${door.open ? "open" : "closed"}` : ""
           }`}
-          style={{ gridColumn: x, gridRow: y }}
-          onClick={() => room && onTileSelect?.(x, y, room.id)}
+          style={{
+            gridColumn: x,
+            gridRow: y,
+            borderTopWidth: wallTop ? wallWidth : thinWidth,
+            borderRightWidth: wallRight ? wallWidth : thinWidth,
+            borderBottomWidth: wallBottom ? wallWidth : thinWidth,
+            borderLeftWidth: wallLeft ? wallWidth : thinWidth,
+            borderTopColor:
+              doorSide === "top" && door && !door.open ? doorColor : wallTop ? wallColor : undefined,
+            borderRightColor:
+              doorSide === "right" && door && !door.open ? doorColor : wallRight ? wallColor : undefined,
+            borderBottomColor:
+              doorSide === "bottom" && door && !door.open ? doorColor : wallBottom ? wallColor : undefined,
+            borderLeftColor:
+              doorSide === "left" && door && !door.open ? doorColor : wallLeft ? wallColor : undefined
+          }}
+          onClick={() => {
+            if (door) {
+              const key = door.doorId ?? door.id;
+              onDoorToggle?.(key);
+              return;
+            }
+            if (room) {
+              onTileSelect?.(x, y, room.id);
+            }
+          }}
           disabled={!room}
           aria-label={room ? `Move to ${room.name} (${x}, ${y})` : "Void"}
         />
@@ -85,7 +152,6 @@ export default function ShipMap({
 
   return (
     <div className="ship-map">
-      <div className="ship-space" aria-hidden="true" />
       <div className="ship-deck">
         <div className="ship-grid" style={gridStyle}>
           {tiles}
@@ -101,9 +167,6 @@ export default function ShipMap({
               }}
             >
               <span className="room-name">{room.name}</span>
-              <span className={`room-door ${room.doorClosed ? "closed" : "open"}`}>
-                {room.doorClosed ? "Door closed" : "Door open"}
-              </span>
             </div>
           ))}
         </div>

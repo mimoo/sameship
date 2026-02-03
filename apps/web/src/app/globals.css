@@ -42,9 +42,34 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.5) 1px, transparent 1px);
-  background-size: 120px 120px;
-  opacity: 0.06;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.5) 1px, transparent 1px),
+    radial-gradient(circle, rgba(124, 255, 196, 0.2) 1px, transparent 1px);
+  background-size: 140px 140px, 220px 220px;
+  opacity: 0.22;
+  animation: starfield 80s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: -100%;
+  background-image: linear-gradient(
+      120deg,
+      transparent 0%,
+      rgba(82, 214, 255, 0.12) 30%,
+      transparent 60%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 45%,
+      transparent 80%
+    );
+  background-size: 320px 640px, 240px 480px;
+  opacity: 0.35;
+  animation: warp 14s linear infinite;
   pointer-events: none;
   z-index: 0;
 }
@@ -241,10 +266,10 @@ main {
 }
 
 .ship-map {
-  --tile-size: 34px;
+  --tile-size: 32px;
   --tile-gap: 2px;
   position: relative;
-  border-radius: 24px;
+  border-radius: 12px;
   border: 1px solid rgba(82, 214, 255, 0.2);
   padding: 18px;
   background: linear-gradient(180deg, rgba(7, 10, 24, 0.95), rgba(5, 8, 18, 0.95));
@@ -252,61 +277,14 @@ main {
   box-shadow: 0 30px 80px rgba(2, 6, 18, 0.7);
 }
 
-.ship-space {
-  position: absolute;
-  inset: -120%;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.35) 1px, transparent 1px),
-    radial-gradient(circle, rgba(124, 255, 196, 0.2) 1px, transparent 1px),
-    radial-gradient(circle, rgba(82, 214, 255, 0.2) 1px, transparent 1px);
-  background-size: 120px 120px, 160px 160px, 220px 220px;
-  background-position: 0 0, 40px 80px, 120px 40px;
-  animation: star-drift 24s linear infinite;
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.ship-space::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-      120deg,
-      transparent 0%,
-      rgba(82, 214, 255, 0.12) 30%,
-      transparent 60%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.1) 45%,
-      transparent 80%
-    );
-  background-size: 300px 600px, 240px 480px;
-  opacity: 0.35;
-  animation: warp-sweep 10s linear infinite;
-}
-
 .ship-deck {
   position: relative;
   z-index: 1;
   padding: 18px;
   background: linear-gradient(160deg, rgba(12, 18, 36, 0.95), rgba(7, 12, 26, 0.98));
-  border-radius: 26px;
+  border-radius: 12px;
   border: 1px solid rgba(82, 214, 255, 0.25);
   box-shadow: inset 0 0 30px rgba(82, 214, 255, 0.08);
-  clip-path: polygon(
-    50% 0%,
-    74% 4%,
-    100% 18%,
-    100% 82%,
-    74% 96%,
-    50% 100%,
-    26% 96%,
-    0% 82%,
-    0% 18%,
-    26% 4%
-  );
   overflow: hidden;
 }
 
@@ -322,18 +300,9 @@ main {
 .ship-deck::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 12px;
-  bottom: 12px;
-  width: 6px;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    180deg,
-    rgba(82, 214, 255, 0.4),
-    rgba(124, 255, 196, 0.05)
-  );
-  opacity: 0.4;
-  filter: blur(1px);
+  inset: 12px;
+  border: 1px solid rgba(124, 255, 196, 0.16);
+  border-radius: 10px;
   pointer-events: none;
 }
 
@@ -360,6 +329,7 @@ main {
   box-shadow: inset 0 0 14px rgba(82, 214, 255, 0.08);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  position: relative;
 }
 
 .tile:disabled {
@@ -386,16 +356,28 @@ main {
   border-color: rgba(124, 255, 196, 0.2);
 }
 
-.tile-locked {
-  border-color: rgba(255, 184, 107, 0.35);
-  box-shadow: inset 0 0 12px rgba(255, 184, 107, 0.18);
-  opacity: 0.85;
-}
-
 .tile-void {
   background: rgba(3, 6, 16, 0.6);
   border: 1px dashed rgba(82, 214, 255, 0.08);
   box-shadow: none;
+}
+
+.tile-door {
+  background: linear-gradient(160deg, rgba(20, 30, 48, 0.95), rgba(9, 16, 34, 0.95));
+  box-shadow: inset 0 0 16px rgba(255, 184, 107, 0.12);
+}
+
+.tile-door::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 184, 107, 0.4);
+  opacity: 0.8;
+}
+
+.tile-door.open::after {
+  border-color: rgba(124, 255, 196, 0.5);
 }
 
 .tile-in-range {
@@ -437,18 +419,6 @@ main {
   font-weight: 600;
 }
 
-.room-door {
-  font-size: 0.55rem;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(82, 214, 255, 0.2);
-  color: rgba(242, 245, 255, 0.6);
-}
-
-.room-door.closed {
-  border-color: rgba(255, 184, 107, 0.35);
-  color: rgba(255, 184, 107, 0.85);
-}
 
 .character {
   position: relative;
@@ -486,52 +456,21 @@ main {
   white-space: nowrap;
 }
 
-.door-controls {
-  display: grid;
-  gap: 10px;
-}
-
-.door-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(82, 214, 255, 0.12);
-  background: rgba(9, 14, 28, 0.7);
-}
-
-.door-row strong {
-  display: block;
-  font-size: 0.8rem;
-}
-
-.door-state {
-  display: inline-flex;
-  font-size: 0.65rem;
-  color: var(--muted);
-}
-
-.door-state.closed {
-  color: rgba(255, 184, 107, 0.85);
-}
-
-@keyframes star-drift {
+@keyframes starfield {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(0, 120px, 0);
+    transform: translate3d(0, 320px, 0);
   }
 }
 
-@keyframes warp-sweep {
+@keyframes warp {
   from {
     transform: translate3d(0, -120px, 0);
   }
   to {
-    transform: translate3d(0, 160px, 0);
+    transform: translate3d(0, 220px, 0);
   }
 }
 
@@ -585,6 +524,13 @@ main {
   border: 1px solid rgba(82, 214, 255, 0.16);
   background: rgba(8, 12, 24, 0.7);
   font-size: 0.85rem;
+}
+
+.hearing-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .muted {
