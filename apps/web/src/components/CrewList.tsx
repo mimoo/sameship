@@ -1,4 +1,4 @@
-\"use client\";
+"use client";
 
 import { type CrewMember, type ShipMap, demoCrew } from "@/lib/map";
 
