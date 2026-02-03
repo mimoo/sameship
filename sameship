@@ -1,0 +1,174 @@
+#!/usr/bin/env bun
+
+const args = process.argv.slice(2);
+
+const help = `Sameship CLI
+
+Usage:
+  bun sameship db up        Start postgres via docker compose
+  bun sameship db down      Stop postgres
+  bun sameship db reset     Stop postgres and remove volume
+  bun sameship db status    Show compose status
+  bun sameship db logs      Tail postgres logs
+  bun sameship db push      Run Prisma db push (apps/web)
+  bun sameship db generate  Run Prisma generate (apps/web)
+  bun sameship livekit up      Start LiveKit via docker compose
+  bun sameship livekit down    Stop LiveKit
+  bun sameship livekit status  Show compose status
+  bun sameship livekit logs    Tail LiveKit logs
+  bun sameship stack up        Start db + LiveKit
+  bun sameship stack down      Stop db + LiveKit
+  bun sameship stack status    Show compose status
+  bun sameship dev             Start db + LiveKit + web + server
+`;
+
+const run = async (cmd: string[], cwd?: string, allowFailure = false) => {
+  const proc = Bun.spawn({
+    cmd,
+    cwd,
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit"
+  });
+  const exitCode = await proc.exited;
+  if (exitCode !== 0 && !allowFailure) {
+    process.exit(exitCode);
+  }
+  return exitCode;
+};
+
+const dockerCompose = async (subcommand: string[]) => {
+  await run(["docker", "compose", ...subcommand]);
+};
+
+const [group, action] = args;
+
+if (!group) {
+  console.log(help);
+  process.exit(0);
+}
+
+if (group === "db") {
+  switch (action) {
+    case "up":
+      await dockerCompose(["up", "-d", "db"]);
+      break;
+    case "down":
+      await dockerCompose(["down"]);
+      break;
+    case "reset":
+      await dockerCompose(["down", "-v"]);
+      break;
+    case "status":
+      await dockerCompose(["ps"]);
+      break;
+    case "logs":
+      await dockerCompose(["logs", "-f", "db"]);
+      break;
+    case "push":
+      await run(["bun", "--cwd", "apps/web", "prisma", "db", "push"]);
+      break;
+    case "generate":
+      await run(["bun", "--cwd", "apps/web", "prisma", "generate"]);
+      break;
+    default:
+      console.log(help);
+      process.exit(1);
+  }
+  process.exit(0);
+}
+
+if (group === "livekit") {
+  switch (action) {
+    case "up":
+      await dockerCompose(["up", "-d", "livekit"]);
+      break;
+    case "down":
+      await dockerCompose(["stop", "livekit"]);
+      break;
+    case "status":
+      await dockerCompose(["ps"]);
+      break;
+    case "logs":
+      await dockerCompose(["logs", "-f", "livekit"]);
+      break;
+    default:
+      console.log(help);
+      process.exit(1);
+  }
+  process.exit(0);
+}
+
+if (group === "stack") {
+  switch (action) {
+    case "up":
+      await dockerCompose(["up", "-d", "db", "livekit"]);
+      break;
+    case "down":
+      await dockerCompose(["down"]);
+      break;
+    case "status":
+      await dockerCompose(["ps"]);
+      break;
+    default:
+      console.log(help);
+      process.exit(1);
+  }
+  process.exit(0);
+}
+
+if (group === "dev") {
+  await dockerCompose(["up", "-d", "db", "livekit"]);
+
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  let pushed = false;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = await run(["bun", "--cwd", "apps/web", "prisma", "db", "push"], undefined, true);
+    if (code === 0) {
+      pushed = true;
+      break;
+    }
+    await sleep(1000);
+  }
+  if (!pushed) {
+    console.log("Failed to push Prisma schema. Check DATABASE_URL and Docker DB status.");
+    await dockerCompose(["stop", "db", "livekit"]);
+    process.exit(1);
+  }
+
+  const web = Bun.spawn({
+    cmd: ["bun", "--cwd", "apps/web", "dev"],
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit"
+  });
+
+  const server = Bun.spawn({
+    cmd: ["bun", "--cwd", "apps/server", "dev"],
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit"
+  });
+
+  const shutdown = async () => {
+    try {
+      web.kill("SIGINT");
+      server.kill("SIGINT");
+    } catch {
+      // ignore
+    }
+    await dockerCompose(["stop", "db", "livekit"]);
+    process.exit(0);
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+
+  const [webExit, serverExit] = await Promise.all([web.exited, server.exited]);
+  const code = webExit !== 0 ? webExit : serverExit;
+  await dockerCompose(["stop", "db", "livekit"]);
+  process.exit(code);
+}
+
+console.log(help);
+process.exit(1);

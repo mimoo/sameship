@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sameship
+      POSTGRES_USER: sameship
+      POSTGRES_PASSWORD: sameship
+    ports:
+      - "5555:5432"
+    volumes:
+      - sameship_db:/var/lib/postgresql/data
+  livekit:
+    image: livekit/livekit-server:latest
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml
+
+volumes:
+  sameship_db:
