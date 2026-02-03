@@ -184,54 +184,135 @@ main {
 }
 
 .ship-map {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 12px;
-  background: rgba(6, 10, 26, 0.6);
+  --tile-size: 44px;
+  position: relative;
+  background: radial-gradient(circle at 20% 20%, rgba(82, 214, 255, 0.12), transparent 60%),
+    rgba(6, 10, 24, 0.9);
   border-radius: 18px;
-  border: 1px solid rgba(82, 214, 255, 0.15);
-  padding: 12px;
-  position: relative;
+  border: 1px solid rgba(82, 214, 255, 0.2);
+  padding: 16px;
+  overflow: hidden;
 }
 
-.room {
-  border-radius: 16px;
-  border: 1px solid rgba(82, 214, 255, 0.35);
-  background: linear-gradient(160deg, rgba(26, 40, 80, 0.8), rgba(10, 18, 40, 0.9));
-  color: var(--text);
-  padding: 12px;
-  position: relative;
-  min-height: 90px;
-  box-shadow: inset 0 0 30px rgba(82, 214, 255, 0.08);
+@media (max-width: 900px) {
+  .ship-map {
+    --tile-size: 32px;
+  }
+  .character-label {
+    display: none;
+  }
 }
 
-.room.private {
-  border-color: rgba(255, 184, 107, 0.4);
-  background: linear-gradient(160deg, rgba(54, 35, 20, 0.9), rgba(25, 18, 10, 0.95));
+.ship-grid {
+  display: grid;
+  gap: 6px;
 }
 
-.room.all-hands {
-  border-color: rgba(124, 255, 196, 0.4);
-  background: linear-gradient(160deg, rgba(16, 60, 60, 0.9), rgba(8, 24, 32, 0.95));
+.tile {
+  border: 1px solid rgba(82, 214, 255, 0.12);
+  background: rgba(9, 14, 28, 0.9);
+  border-radius: 10px;
+  box-shadow: inset 0 0 14px rgba(82, 214, 255, 0.08);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
-.room h4 {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
+.tile:disabled {
+  cursor: default;
 }
 
-.room span {
-  font-size: 0.75rem;
-  color: var(--muted);
+.tile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(82, 214, 255, 0.4);
+  box-shadow: 0 0 16px rgba(82, 214, 255, 0.2);
 }
 
-.crew-dot {
+.tile-open {
+  background: linear-gradient(160deg, rgba(22, 36, 72, 0.95), rgba(10, 18, 40, 0.95));
+}
+
+.tile-private {
+  background: linear-gradient(160deg, rgba(54, 35, 20, 0.95), rgba(25, 18, 10, 0.95));
+  border-color: rgba(255, 184, 107, 0.2);
+}
+
+.tile-allhands {
+  background: linear-gradient(160deg, rgba(16, 60, 60, 0.95), rgba(8, 24, 32, 0.95));
+  border-color: rgba(124, 255, 196, 0.2);
+}
+
+.tile-void {
+  background: rgba(3, 6, 16, 0.6);
+  border: 1px dashed rgba(82, 214, 255, 0.08);
+  box-shadow: none;
+}
+
+.tile-in-range {
+  border-color: rgba(82, 214, 255, 0.8);
+  box-shadow: 0 0 14px rgba(82, 214, 255, 0.35),
+    inset 0 0 18px rgba(82, 214, 255, 0.2);
+}
+
+.ship-characters {
   position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px rgba(82, 214, 255, 0.8);
+  inset: 16px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.room-labels {
+  position: absolute;
+  inset: 16px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.room-label {
+  display: grid;
+  place-items: center;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(242, 245, 255, 0.65);
+  text-shadow: 0 0 8px rgba(82, 214, 255, 0.3);
+}
+
+.character {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.character-core {
+  width: 20px;
+  height: 20px;
+  border-radius: 8px;
+  background: linear-gradient(140deg, rgba(124, 255, 196, 0.9), rgba(82, 214, 255, 0.9));
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 14px rgba(82, 214, 255, 0.5);
+}
+
+.character.self .character-core {
+  background: linear-gradient(140deg, rgba(255, 184, 107, 0.95), rgba(82, 214, 255, 0.95));
+}
+
+.character.in-range .character-core {
+  border-color: rgba(124, 255, 196, 0.9);
+  box-shadow: 0 0 18px rgba(124, 255, 196, 0.7);
+}
+
+.character-label {
+  position: absolute;
+  bottom: -18px;
+  font-size: 0.65rem;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .crew-list {
@@ -258,6 +339,37 @@ main {
 .status {
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+.hearing-lists {
+  display: grid;
+  gap: 12px;
+}
+
+.hearing-column {
+  display: grid;
+  gap: 8px;
+}
+
+.hearing-list {
+  display: grid;
+  gap: 8px;
+}
+
+.hearing-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(82, 214, 255, 0.16);
+  background: rgba(8, 12, 24, 0.7);
+  font-size: 0.85rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .status.online {

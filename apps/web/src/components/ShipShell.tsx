@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { demoMap, mapFromApi, type CrewMember, type ShipMap } from "@/lib/map";
+import { demoMap, getRoomAt, isAudible, mapFromApi, type CrewMember, type ShipMap } from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 import AudioHud from "@/components/AudioHud";
 import CrewList from "@/components/CrewList";
 import ShipMap from "@/components/ShipMap";
 import CallsignBadge from "@/components/CallsignBadge";
+import HearingLists from "@/components/HearingLists";
 
 const getPresenceUrl = () => {
   const base = process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:4001";
@@ -173,50 +174,79 @@ export default function ShipShell() {
     return () => window.removeEventListener("beforeunload", handleUnload);
   }, [guestId]);
 
-  const handleRoomSelect = (roomId: string) => {
-    const room = shipMap.rooms.find((item) => item.id === roomId);
-    if (!room) return;
-    const nextPosition = {
-      x: room.x + 1,
-      y: room.y + 1
+  const sendMove = useCallback(
+    (roomId: string, position: { x: number; y: number }) => {
+      if (
+        socketRef.current &&
+        socketRef.current.readyState === WebSocket.OPEN &&
+        callsign &&
+        guestId
+      ) {
+        socketRef.current.send(
+          JSON.stringify({
+            type: "move",
+            userId: guestId,
+            name: callsign,
+            roomId,
+            ...position
+          })
+        );
+      }
+    },
+    [callsign, guestId]
+  );
+
+  const moveTo = useCallback(
+    (x: number, y: number, roomId: string) => {
+      setLocalRoomId(roomId);
+      setLocalPosition({ x, y });
+      localRoomRef.current = roomId;
+      localPositionRef.current = { x, y };
+      sendMove(roomId, { x, y });
+    },
+    [sendMove]
+  );
+
+  const handleTileSelect = useCallback(
+    (x: number, y: number, roomId: string) => {
+      moveTo(x, y, roomId);
+    },
+    [moveTo]
+  );
+
+  const nudgePosition = useCallback(
+    (dx: number, dy: number) => {
+      const next = { x: localPosition.x + dx, y: localPosition.y + dy };
+      const room = getRoomAt(shipMap, next.x, next.y);
+      if (!room) return;
+      moveTo(next.x, next.y, room.id);
+    },
+    [localPosition.x, localPosition.y, moveTo, shipMap]
+  );
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowUp" || event.key === "w") {
+        event.preventDefault();
+        nudgePosition(0, -1);
+      }
+      if (event.key === "ArrowDown" || event.key === "s") {
+        event.preventDefault();
+        nudgePosition(0, 1);
+      }
+      if (event.key === "ArrowLeft" || event.key === "a") {
+        event.preventDefault();
+        nudgePosition(-1, 0);
+      }
+      if (event.key === "ArrowRight" || event.key === "d") {
+        event.preventDefault();
+        nudgePosition(1, 0);
+      }
     };
-    setLocalRoomId(roomId);
-    setLocalPosition(nextPosition);
 
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN && callsign && guestId) {
-      socketRef.current.send(
-        JSON.stringify({
-          type: "move",
-          userId: guestId,
-          name: callsign,
-          roomId,
-          ...nextPosition
-        })
-      );
-    }
-  };
-
-  const nudgePosition = (dx: number, dy: number) => {
-    const room = shipMap.rooms.find((item) => item.id === localRoomId);
-    if (!room) return;
-    const next = {
-      x: Math.min(Math.max(localPosition.x + dx, room.x), room.x + room.w - 1),
-      y: Math.min(Math.max(localPosition.y + dy, room.y), room.y + room.h - 1)
-    };
-    setLocalPosition(next);
-
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN && callsign && guestId) {
-      socketRef.current.send(
-        JSON.stringify({
-          type: "move",
-          userId: guestId,
-          name: callsign,
-          roomId: localRoomId,
-          ...next
-        })
-      );
-    }
-  };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [nudgePosition]);
 
   const activeCrew = useMemo(() => {
     if (!callsign || !guestId) return crew;
@@ -231,6 +261,14 @@ export default function ShipShell() {
     const others = crew.filter((member) => member.id !== guestId);
     return [localMember, ...others];
   }, [callsign, crew, guestId, localPosition.x, localPosition.y, localRoomId]);
+
+  const hearingLists = useMemo(() => {
+    if (!guestId) return { canHear: [], canHearMe: [] };
+    const local = { roomId: localRoomId, x: localPosition.x, y: localPosition.y };
+    const others = activeCrew.filter((member) => member.id !== guestId);
+    const audible = others.filter((member) => isAudible(shipMap, local, member));
+    return { canHear: audible, canHearMe: audible };
+  }, [activeCrew, guestId, localRoomId, localPosition.x, localPosition.y, shipMap]);
 
   return (
     <main className="app-shell">
@@ -267,6 +305,7 @@ export default function ShipShell() {
             <div className="tag">
               Grid: {localPosition.x}, {localPosition.y}
             </div>
+            <div className="tag">WASD / Arrow keys to move</div>
             <div style={{ display: "grid", gap: 6 }}>
               <button className="button secondary" onClick={() => nudgePosition(0, -1)}>
                 Nudge up
@@ -295,8 +334,10 @@ export default function ShipShell() {
           <ShipMap
             map={shipMap}
             crew={activeCrew}
+            localId={guestId}
             localRoomId={localRoomId}
-            onRoomSelect={handleRoomSelect}
+            localPosition={localPosition}
+            onTileSelect={handleTileSelect}
           />
       </section>
 
@@ -310,6 +351,17 @@ export default function ShipShell() {
             crew={activeCrew}
             localRoomId={localRoomId}
             localPosition={localPosition}
+          />
+        </div>
+        <div>
+          <div className="panel-header">
+            <span className="panel-title">Hearing range</span>
+            <span className="badge">{hearingLists.canHear.length} in range</span>
+          </div>
+          <HearingLists
+            map={shipMap}
+            canHear={hearingLists.canHear}
+            canHearMe={hearingLists.canHearMe}
           />
         </div>
         <div>

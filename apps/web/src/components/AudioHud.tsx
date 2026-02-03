@@ -2,7 +2,7 @@
 
 import { Room, RoomEvent } from "livekit-client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type CrewMember, type ShipMap } from "@/lib/map";
+import { getHearingVolume, isAudible, type CrewMember, type ShipMap } from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 
 type AudioHudProps = {
@@ -72,10 +72,15 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
 
   const nearbyCount = useMemo(() => {
     const identity = identityRef.current;
+    const local = {
+      roomId: localMember.roomId,
+      x: localMember.x,
+      y: localMember.y
+    };
     return crew.filter(
-      (member) => member.roomId === localRoomId && member.id !== identity
+      (member) => member.id !== identity && isAudible(map, local, member)
     ).length;
-  }, [crew, localRoomId]);
+  }, [crew, localMember, map]);
 
   const applyVolumes = () => {
     const room = roomRef.current;
@@ -85,24 +90,11 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     const currentCrew = crewRef.current;
     const isDeafened = deafenedRef.current;
 
-    const computeVolume = (
-      local: { roomId: string; x: number; y: number },
-      remote: { roomId: string; x: number; y: number }
-    ) => {
-      if (local.roomId !== remote.roomId) return 0;
-      const roomType = mapRef.current.rooms.find((item) => item.id === local.roomId)?.type;
-      if (roomType === "ALL_HANDS") return 1;
-      const dx = local.x - remote.x;
-      const dy = local.y - remote.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      return Math.max(0.2, 1 - distance / 8);
-    };
-
     room.remoteParticipants.forEach((participant) => {
       const remote = currentCrew.find((member) => member.id === participant.identity);
       const volume =
         remote && !isDeafened
-          ? computeVolume(local, {
+          ? getHearingVolume(mapRef.current, local, {
               roomId: remote.roomId,
               x: remote.x,
               y: remote.y

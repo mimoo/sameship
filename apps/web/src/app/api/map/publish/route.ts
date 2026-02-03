@@ -35,20 +35,27 @@ export const POST = async (request: Request) => {
     doorClosed: Boolean(room.doorClosed)
   }));
 
-  await prisma.map.updateMany({
-    data: { isActive: false }
-  });
+  try {
+    await prisma.map.updateMany({
+      data: { isActive: false }
+    });
 
-  const created = await prisma.map.create({
-    data: {
-      name,
-      isActive: true,
-      rooms: {
-        create: rooms
-      }
-    },
-    include: { rooms: true }
-  });
+    const created = await prisma.map.create({
+      data: {
+        name,
+        isActive: true,
+        rooms: {
+          create: rooms
+        }
+      },
+      include: { rooms: true }
+    });
 
-  return Response.json({ map: toResponse(created) });
+    return Response.json({ map: toResponse(created) });
+  } catch {
+    return Response.json(
+      { error: "db_unavailable", map: { id: "local", name, rooms } },
+      { status: 503 }
+    );
+  }
 };

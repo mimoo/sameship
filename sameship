@@ -37,9 +37,8 @@ const run = async (cmd: string[], cwd?: string, allowFailure = false) => {
   return exitCode;
 };
 
-const dockerCompose = async (subcommand: string[]) => {
-  await run(["docker", "compose", ...subcommand]);
-};
+const dockerCompose = async (subcommand: string[], allowFailure = false) =>
+  run(["docker", "compose", ...subcommand], undefined, allowFailure);
 
 const [group, action] = args;
 
@@ -118,19 +117,24 @@ if (group === "stack") {
 }
 
 if (group === "dev") {
-  await dockerCompose(["up", "-d", "db", "livekit"]);
+  const dockerExit = await dockerCompose(["up", "-d", "db", "livekit"], true);
+  if (dockerExit !== 0) {
+    console.log("Docker is not available. Continuing without DB/LiveKit.");
+  }
 
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   let pushed = false;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = await run(["bun", "--cwd", "apps/web", "prisma", "db", "push"], undefined, true);
-    if (code === 0) {
-      pushed = true;
-      break;
+  if (dockerExit === 0) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = await run(["bun", "--cwd", "apps/web", "prisma", "db", "push"], undefined, true);
+      if (code === 0) {
+        pushed = true;
+        break;
+      }
+      await sleep(1000);
     }
-    await sleep(1000);
   }
-  if (!pushed) {
+  if (!pushed && dockerExit === 0) {
     console.log("Failed to push Prisma schema. Check DATABASE_URL and Docker DB status.");
     await dockerCompose(["stop", "db", "livekit"]);
     process.exit(1);
