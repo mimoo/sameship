@@ -32,6 +32,13 @@ export const getRoomAt = (map: ShipMap, x: number, y: number) =>
     (room) => x >= room.x && x < room.x + room.w && y >= room.y && y < room.y + room.h
   );
 
+export const canTraverseDoor = (fromRoom: Room | undefined, toRoom: Room | undefined) => {
+  if (!fromRoom || !toRoom) return false;
+  if (fromRoom.id === toRoom.id) return true;
+  if (fromRoom.doorClosed || toRoom.doorClosed) return false;
+  return true;
+};
+
 export const HEARING_RANGE = 3;
 
 export const getDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -67,12 +74,15 @@ export const demoMap: ShipMap = {
   id: "sameship-alpha",
   name: "Nebula Sprint",
   rooms: [
-    { id: "bridge", name: "Bridge", type: "ALL_HANDS", x: 1, y: 1, w: 6, h: 3 },
-    { id: "engine", name: "Engine Bay", type: "OPEN", x: 1, y: 5, w: 4, h: 3 },
-    { id: "lab", name: "Signal Lab", type: "OPEN", x: 6, y: 5, w: 4, h: 3 },
-    { id: "captain", name: "Captain's Quarters", type: "PRIVATE", x: 1, y: 9, w: 3, h: 2, doorClosed: true },
-    { id: "pod", name: "Focus Pod", type: "PRIVATE", x: 5, y: 9, w: 3, h: 2, doorClosed: false },
-    { id: "canteen", name: "Canteen", type: "OPEN", x: 9, y: 1, w: 4, h: 3 }
+    { id: "bridge", name: "Bridge", type: "ALL_HANDS", x: 9, y: 1, w: 8, h: 3, doorClosed: false },
+    { id: "nav", name: "Nav Loft", type: "OPEN", x: 2, y: 1, w: 6, h: 3, doorClosed: false },
+    { id: "comms", name: "Comms Deck", type: "OPEN", x: 18, y: 1, w: 6, h: 3, doorClosed: false },
+    { id: "hall", name: "Main Corridor", type: "OPEN", x: 7, y: 4, w: 12, h: 7, doorClosed: false },
+    { id: "quarters", name: "Crew Quarters", type: "PRIVATE", x: 2, y: 5, w: 6, h: 5, doorClosed: true },
+    { id: "focus", name: "Focus Pods", type: "PRIVATE", x: 18, y: 5, w: 6, h: 4, doorClosed: true },
+    { id: "lab", name: "Signal Lab", type: "OPEN", x: 18, y: 9, w: 6, h: 3, doorClosed: false },
+    { id: "engine", name: "Engine Bay", type: "OPEN", x: 3, y: 11, w: 7, h: 4, doorClosed: false },
+    { id: "canteen", name: "Canteen", type: "OPEN", x: 15, y: 11, w: 8, h: 4, doorClosed: false }
   ]
 };
 
@@ -97,8 +107,8 @@ export type CrewMember = {
 };
 
 export const demoCrew: CrewMember[] = [
-  { id: "1", name: "Aya", status: "online", roomId: "bridge", x: 2, y: 2 },
-  { id: "2", name: "Kiran", status: "online", roomId: "engine", x: 2, y: 6 },
-  { id: "3", name: "Mira", status: "away", roomId: "lab", x: 7, y: 6 },
-  { id: "4", name: "Soren", status: "online", roomId: "canteen", x: 10, y: 2 }
+  { id: "1", name: "Aya", status: "online", roomId: "bridge", x: 12, y: 2 },
+  { id: "2", name: "Kiran", status: "online", roomId: "engine", x: 4, y: 12 },
+  { id: "3", name: "Mira", status: "away", roomId: "lab", x: 20, y: 10 },
+  { id: "4", name: "Soren", status: "online", roomId: "canteen", x: 19, y: 12 }
 ];

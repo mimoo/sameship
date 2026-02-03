@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { demoMap, getRoomAt, isAudible, mapFromApi, type CrewMember, type ShipMap } from "@/lib/map";
+import {
+  canTraverseDoor,
+  demoMap,
+  getRoomAt,
+  isAudible,
+  mapFromApi,
+  type CrewMember,
+  type ShipMap
+} from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 import AudioHud from "@/components/AudioHud";
 import CrewList from "@/components/CrewList";
@@ -69,6 +77,20 @@ export default function ShipShell() {
     localRoomRef.current = localRoomId;
     localPositionRef.current = localPosition;
   }, [localRoomId, localPosition]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(
+      "sameship:local",
+      JSON.stringify({
+        id: guestId,
+        name: callsign,
+        roomId: localRoomId,
+        x: localPosition.x,
+        y: localPosition.y
+      })
+    );
+  }, [callsign, guestId, localPosition.x, localPosition.y, localRoomId]);
 
   const upsertCrew = (member: CrewMember) => {
     setCrew((prev) => {
@@ -209,17 +231,23 @@ export default function ShipShell() {
 
   const handleTileSelect = useCallback(
     (x: number, y: number, roomId: string) => {
+      const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
+      const nextRoom = getRoomAt(shipMap, x, y);
+      if (!currentRoom || !nextRoom) return;
+      if (currentRoom.id !== nextRoom.id) return;
       moveTo(x, y, roomId);
     },
-    [moveTo]
+    [localPosition.x, localPosition.y, moveTo, shipMap]
   );
 
   const nudgePosition = useCallback(
     (dx: number, dy: number) => {
       const next = { x: localPosition.x + dx, y: localPosition.y + dy };
-      const room = getRoomAt(shipMap, next.x, next.y);
-      if (!room) return;
-      moveTo(next.x, next.y, room.id);
+      const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
+      const nextRoom = getRoomAt(shipMap, next.x, next.y);
+      if (!currentRoom || !nextRoom) return;
+      if (!canTraverseDoor(currentRoom, nextRoom)) return;
+      moveTo(next.x, next.y, nextRoom.id);
     },
     [localPosition.x, localPosition.y, moveTo, shipMap]
   );
@@ -270,6 +298,24 @@ export default function ShipShell() {
     return { canHear: audible, canHearMe: audible };
   }, [activeCrew, guestId, localRoomId, localPosition.x, localPosition.y, shipMap]);
 
+  const toggleDoor = useCallback((roomId: string) => {
+    setShipMap((prev) => ({
+      ...prev,
+      rooms: prev.rooms.map((room) =>
+        room.id === roomId ? { ...room, doorClosed: !room.doorClosed } : room
+      )
+    }));
+  }, []);
+
+  const launchWidget = useCallback(() => {
+    if (typeof window === "undefined") return;
+    window.open(
+      "/widget",
+      "sameship-widget",
+      "width=360,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
+    );
+  }, []);
+
   return (
     <main className="app-shell">
       <aside className="panel">
@@ -292,13 +338,31 @@ export default function ShipShell() {
             <Link className="button secondary" href="/admin">
               Admin console
             </Link>
-            <button className="button ghost">Launch desktop widget</button>
+            <button className="button ghost" onClick={launchWidget}>
+              Launch desktop widget
+            </button>
           </div>
           <div style={{ display: "grid", gap: 10 }}>
             <span className="kicker">Room rules</span>
-            <div className="tag">Open: spatial audio</div>
-            <div className="tag">Private: door isolation</div>
-            <div className="tag">All-hands: full volume</div>
+            <div className="tag">Open: proximity audio inside the room</div>
+            <div className="tag">Private: close the door to lock + isolate</div>
+            <div className="tag">All-hands: everyone hears everyone</div>
+          </div>
+          <div className="door-controls">
+            <span className="kicker">Door controls</span>
+            {shipMap.rooms.map((room) => (
+              <div key={room.id} className="door-row">
+                <div>
+                  <strong>{room.name}</strong>
+                  <span className={`door-state ${room.doorClosed ? "closed" : "open"}`}>
+                    {room.doorClosed ? "Closed" : "Open"}
+                  </span>
+                </div>
+                <button className="button secondary" onClick={() => toggleDoor(room.id)}>
+                  {room.doorClosed ? "Open" : "Close"}
+                </button>
+              </div>
+            ))}
           </div>
           <div style={{ display: "grid", gap: 10 }}>
             <span className="kicker">Position</span>

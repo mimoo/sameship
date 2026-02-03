@@ -26,15 +26,15 @@ export default function EditorPage() {
         const data = await res.json();
         const nextMap = mapFromApi(data.map);
         setShipMap(nextMap);
-        if (!nextMap.rooms.find((room) => room.id === selectedRoomId)) {
-          setSelectedRoomId(nextMap.rooms[0]?.id ?? "");
-        }
+        setSelectedRoomId((prev) =>
+          nextMap.rooms.find((room) => room.id === prev) ? prev : nextMap.rooms[0]?.id ?? ""
+        );
       } catch {
         // keep demo map
       }
     };
     void load();
-  }, [selectedRoomId]);
+  }, []);
 
   const selectedRoom = useMemo(
     () => shipMap.rooms.find((room) => room.id === selectedRoomId),
@@ -58,12 +58,14 @@ export default function EditorPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(shipMap)
       });
-      if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data?.map) {
+        setShipMap(mapFromApi(data.map));
+      }
+      if (!res.ok && res.status !== 503) {
         setStatus("error");
         return;
       }
-      const data = await res.json();
-      setShipMap(mapFromApi(data.map));
       setStatus("saved");
       setTimeout(() => setStatus("idle"), 1500);
     } catch {
@@ -154,16 +156,14 @@ export default function EditorPage() {
                     ))}
                   </select>
                 </label>
-                {selectedRoom.type === "PRIVATE" && (
-                  <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedRoom.doorClosed ?? false}
-                      onChange={(event) => updateRoom({ doorClosed: event.target.checked })}
-                    />
-                    <span className="kicker">Door closed</span>
-                  </label>
-                )}
+                <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedRoom.doorClosed ?? false}
+                    onChange={(event) => updateRoom({ doorClosed: event.target.checked })}
+                  />
+                  <span className="kicker">Door closed</span>
+                </label>
                 <div style={{ display: "grid", gap: 8 }}>
                   <span className="kicker">Layout</span>
                   <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>

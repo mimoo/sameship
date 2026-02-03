@@ -25,6 +25,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
   const mapRef = useRef(map);
   const localRef = useRef({ roomId: localRoomId, x: localPosition.x, y: localPosition.y });
   const deafenedRef = useRef(deafened);
+  const audioStorageKey = "sameship:audio";
 
   useEffect(() => {
     setCallsign(getCallsign());
@@ -36,6 +37,32 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
       roomRef.current?.disconnect();
       roomRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = window.localStorage.getItem(audioStorageKey);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as { micEnabled?: boolean; deafened?: boolean };
+        if (typeof parsed.micEnabled === "boolean") setMicEnabled(parsed.micEnabled);
+        if (typeof parsed.deafened === "boolean") setDeafened(parsed.deafened);
+      } catch {
+        // ignore invalid storage
+      }
+    }
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== audioStorageKey || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as { micEnabled?: boolean; deafened?: boolean };
+        if (typeof parsed.micEnabled === "boolean") setMicEnabled(parsed.micEnabled);
+        if (typeof parsed.deafened === "boolean") setDeafened(parsed.deafened);
+      } catch {
+        // ignore invalid storage
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   const localMember = useMemo(() => {
@@ -69,6 +96,20 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
   useEffect(() => {
     deafenedRef.current = deafened;
   }, [deafened]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(
+      audioStorageKey,
+      JSON.stringify({ micEnabled, deafened })
+    );
+  }, [deafened, micEnabled]);
+
+  useEffect(() => {
+    if (roomRef.current) {
+      void roomRef.current.localParticipant.setMicrophoneEnabled(micEnabled);
+    }
+  }, [micEnabled]);
 
   const nearbyCount = useMemo(() => {
     const identity = identityRef.current;
@@ -155,12 +196,8 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     setStatus("disconnected");
   };
 
-  const toggleMute = async () => {
-    const next = !micEnabled;
-    setMicEnabled(next);
-    if (roomRef.current) {
-      await roomRef.current.localParticipant.setMicrophoneEnabled(next);
-    }
+  const toggleMute = () => {
+    setMicEnabled((prev) => !prev);
   };
 
   const toggleDeafen = () => {

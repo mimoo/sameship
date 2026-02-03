@@ -60,11 +60,14 @@ export default function ShipMap({
       const inRange =
         room?.id === localRoomId &&
         getDistance({ x, y }, localPosition) <= HEARING_RANGE + 0.35;
+      const doorClosed = room?.doorClosed;
       tiles.push(
         <button
           key={`${x}-${y}`}
           type="button"
-          className={`${getTileClass(room?.type)}${inRange ? " tile-in-range" : ""}`}
+          className={`${getTileClass(room?.type)}${inRange ? " tile-in-range" : ""}${
+            doorClosed ? " tile-locked" : ""
+          }`}
           style={{ gridColumn: x, gridRow: y }}
           onClick={() => room && onTileSelect?.(x, y, room.id)}
           disabled={!room}
@@ -82,40 +85,46 @@ export default function ShipMap({
 
   return (
     <div className="ship-map">
-      <div className="ship-grid" style={gridStyle}>
-        {tiles}
-      </div>
-      <div className="room-labels" style={gridStyle}>
-        {map.rooms.map((room) => (
-          <div
-            key={room.id}
-            className="room-label"
-            style={{
-              gridColumn: `${room.x} / span ${room.w}`,
-              gridRow: `${room.y} / span ${room.h}`
-            }}
-          >
-            <span>{room.name}</span>
-          </div>
-        ))}
-      </div>
-      <div className="ship-characters" style={gridStyle}>
-        {orderedCrew.map((member) => (
-          <div
-            key={member.id}
-            className={`character${member.id === localId ? " self" : ""}${
-              inRangeIds.has(member.id) ? " in-range" : ""
-            }`}
-            style={{
-              gridColumn: member.x,
-              gridRow: member.y
-            }}
-            title={member.name}
-          >
-            <span className="character-core" />
-            <span className="character-label">{member.name}</span>
-          </div>
-        ))}
+      <div className="ship-space" aria-hidden="true" />
+      <div className="ship-deck">
+        <div className="ship-grid" style={gridStyle}>
+          {tiles}
+        </div>
+        <div className="room-labels" style={gridStyle}>
+          {map.rooms.map((room) => (
+            <div
+              key={room.id}
+              className="room-label"
+              style={{
+                gridColumn: `${room.x} / span ${room.w}`,
+                gridRow: `${room.y} / span ${room.h}`
+              }}
+            >
+              <span className="room-name">{room.name}</span>
+              <span className={`room-door ${room.doorClosed ? "closed" : "open"}`}>
+                {room.doorClosed ? "Door closed" : "Door open"}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="ship-characters" style={gridStyle}>
+          {orderedCrew.map((member) => (
+            <div
+              key={member.id}
+              className={`character${member.id === localId ? " self" : ""}${
+                inRangeIds.has(member.id) ? " in-range" : ""
+              }`}
+              style={{
+                gridColumn: member.x,
+                gridRow: member.y
+              }}
+              title={member.name}
+            >
+              <span className="character-core" />
+              <span className="character-label">{member.name}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

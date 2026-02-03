@@ -1,6 +1,6 @@
 "use client";
 
-import type { ShipMap } from "@/lib/map";
+import { getMapBounds, type ShipMap } from "@/lib/map";
 
 type EditorCanvasProps = {
   map: ShipMap;
@@ -9,8 +9,14 @@ type EditorCanvasProps = {
 };
 
 export default function EditorCanvas({ map, selectedRoomId, onSelect }: EditorCanvasProps) {
+  const bounds = getMapBounds(map);
+  const gridStyle = {
+    gridTemplateColumns: `repeat(${bounds.width}, var(--editor-tile))`,
+    gridTemplateRows: `repeat(${bounds.height}, var(--editor-tile))`
+  } as const;
+
   return (
-    <div className="editor-canvas">
+    <div className="editor-canvas" style={gridStyle}>
       {map.rooms.map((room) => (
         <div
           key={room.id}
