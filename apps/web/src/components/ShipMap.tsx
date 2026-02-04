@@ -115,8 +115,8 @@ export default function ShipMap({
           key={`${x}-${y}`}
           type="button"
           className={`${getTileClass(room?.type)}${inRange ? " tile-in-range" : ""}${
-            door ? ` tile-door ${door.open ? "open" : "closed"}` : ""
-          }${isBlocked ? " tile-blocked" : ""}${isChair ? " tile-chair" : ""}`}
+            isBlocked ? " tile-blocked" : ""
+          }${isChair ? " tile-chair" : ""}`}
           data-room={room?.id ?? "void"}
           style={{
             gridColumn: x,
