@@ -446,6 +446,114 @@ main {
   box-shadow: inset 0 0 0 1px rgba(124, 255, 196, 0.6), 0 0 12px rgba(82, 214, 255, 0.25);
 }
 
+.tile:not(.tile-door)[data-room="bridge"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(20, 58, 68, 0.98), rgba(8, 24, 32, 0.98));
+  border-color: rgba(124, 255, 196, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="nav"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(22, 38, 78, 0.95), rgba(8, 16, 34, 0.95));
+  border-color: rgba(82, 214, 255, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="comms"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(20, 32, 64, 0.96), rgba(10, 18, 38, 0.96));
+  border-color: rgba(82, 214, 255, 0.3);
+}
+
+.tile:not(.tile-door)[data-room="sensor"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(16, 52, 44, 0.96), rgba(8, 22, 24, 0.96));
+  border-color: rgba(124, 255, 196, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="commons"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(20, 30, 58, 0.96), rgba(10, 16, 34, 0.96));
+  border-color: rgba(82, 214, 255, 0.25);
+}
+
+.tile:not(.tile-door)[data-room="lounge"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(64, 40, 22, 0.96), rgba(24, 16, 10, 0.96));
+  border-color: rgba(255, 184, 107, 0.4);
+}
+
+.tile:not(.tile-door)[data-room="lab"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(14, 50, 60, 0.96), rgba(8, 22, 30, 0.96));
+  border-color: rgba(82, 214, 255, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="engine"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(64, 26, 22, 0.98), rgba(26, 12, 10, 0.98));
+  border-color: rgba(255, 107, 107, 0.45);
+}
+
+.tile:not(.tile-door)[data-room="canteen"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(52, 42, 20, 0.96), rgba(22, 18, 10, 0.96));
+  border-color: rgba(255, 184, 107, 0.4);
+}
+
+.tile:not(.tile-door)[data-room="cargo"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(42, 30, 22, 0.96), rgba(16, 12, 8, 0.96));
+  border-color: rgba(255, 184, 107, 0.25);
+}
+
+.tile:not(.tile-door)[data-room="quarters"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(48, 30, 24, 0.96), rgba(20, 14, 12, 0.96));
+  border-color: rgba(255, 184, 107, 0.3);
+}
+
+.tile:not(.tile-door)[data-room="focus"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(16, 48, 52, 0.96), rgba(8, 20, 26, 0.96));
+  border-color: rgba(124, 255, 196, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="med"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(20, 56, 40, 0.96), rgba(10, 24, 20, 0.96));
+  border-color: rgba(124, 255, 196, 0.4);
+}
+
+.tile:not(.tile-door)[data-room="server"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(18, 30, 58, 0.96), rgba(8, 16, 32, 0.96));
+  border-color: rgba(82, 214, 255, 0.35);
+}
+
+.tile:not(.tile-door)[data-room="corridor-port"],
+.tile:not(.tile-door)[data-room="corridor-core"],
+.tile:not(.tile-door)[data-room="corridor-starboard"],
+.tile:not(.tile-door)[data-room="obs-hall"] {
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(10, 20, 40, 0.95), rgba(6, 12, 24, 0.95));
+  border-color: rgba(82, 214, 255, 0.2);
+}
+
 .ship-characters {
   position: absolute;
   inset: 12px;
@@ -543,6 +651,75 @@ main {
   height: 6px;
   border: 1px solid rgba(82, 214, 255, 0.6);
   background: rgba(12, 20, 18, 0.95);
+}
+
+.decor-rack {
+  border-color: rgba(82, 214, 255, 0.55);
+}
+
+.decor-rack::before {
+  background: linear-gradient(180deg, rgba(24, 34, 60, 0.95), rgba(8, 12, 26, 0.95));
+  box-shadow: inset 0 0 0 1px rgba(82, 214, 255, 0.2);
+}
+
+.decor-rack::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(82, 214, 255, 0.4) 0 2px,
+    rgba(10, 16, 28, 0.2) 2px 4px
+  );
+}
+
+.decor-medpod {
+  border-color: rgba(124, 255, 196, 0.6);
+}
+
+.decor-medpod::before {
+  background: linear-gradient(180deg, rgba(24, 52, 38, 0.95), rgba(10, 20, 18, 0.95));
+}
+
+.decor-medpod::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(124, 255, 196, 0.5);
+  box-shadow: 0 0 10px rgba(124, 255, 196, 0.4);
+}
+
+.decor-crate {
+  border-color: rgba(255, 184, 107, 0.5);
+}
+
+.decor-crate::before {
+  background: linear-gradient(180deg, rgba(72, 46, 26, 0.95), rgba(26, 16, 10, 0.95));
+}
+
+.decor-crate::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(255, 184, 107, 0.6);
+}
+
+.decor-sofa {
+  border-color: rgba(255, 184, 107, 0.4);
+}
+
+.decor-sofa::before {
+  background: linear-gradient(180deg, rgba(60, 36, 22, 0.95), rgba(28, 16, 10, 0.95));
+}
+
+.decor-sofa::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 6px;
+  background: rgba(255, 184, 107, 0.5);
 }
 
 
