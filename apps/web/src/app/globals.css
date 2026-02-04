@@ -292,11 +292,11 @@ main {
   inset: 0;
   background-image: repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.03) 0 1px,
-      transparent 1px 18px
+      rgba(255, 255, 255, 0.02) 0 1px,
+      transparent 1px 30px
     ),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 18px);
-  opacity: 0.2;
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 30px);
+  opacity: 0.08;
   pointer-events: none;
 }
 
@@ -304,10 +304,10 @@ main {
   position: relative;
   z-index: 1;
   padding: 12px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(0deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(180deg, rgba(12, 18, 36, 0.98), rgba(7, 12, 26, 0.98));
-  background-size: 12px 12px, 12px 12px, 100% 100%;
+  background-size: 18px 18px, 18px 18px, 100% 100%;
   border-radius: 0;
   border: 2px solid rgba(82, 214, 255, 0.35);
   box-shadow: inset 0 0 0 2px rgba(2, 6, 18, 0.8), inset 0 0 24px rgba(82, 214, 255, 0.1);
@@ -372,7 +372,7 @@ main {
   background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
     linear-gradient(180deg, rgba(24, 36, 64, 0.95), rgba(12, 18, 38, 0.95));
-  background-size: 6px 6px, 6px 6px, 100% 100%;
+  background-size: 10px 10px, 10px 10px, 100% 100%;
   background-position: -1px -1px, -1px -1px, 0 0;
 }
 
@@ -380,7 +380,7 @@ main {
   background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
     linear-gradient(180deg, rgba(64, 40, 22, 0.95), rgba(30, 20, 12, 0.95));
-  background-size: 6px 6px, 6px 6px, 100% 100%;
+  background-size: 10px 10px, 10px 10px, 100% 100%;
   background-position: -1px -1px, -1px -1px, 0 0;
   border-color: rgba(255, 184, 107, 0.3);
 }
@@ -389,15 +389,15 @@ main {
   background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.2) 1px, transparent 1px),
     linear-gradient(180deg, rgba(18, 60, 58, 0.95), rgba(10, 26, 32, 0.95));
-  background-size: 6px 6px, 6px 6px, 100% 100%;
+  background-size: 10px 10px, 10px 10px, 100% 100%;
   background-position: -1px -1px, -1px -1px, 0 0;
   border-color: rgba(124, 255, 196, 0.3);
 }
 
 .tile-void {
-  background-image: radial-gradient(circle at 6px 6px, rgba(82, 214, 255, 0.15) 1px, transparent 1px),
+  background-image: radial-gradient(circle at 8px 8px, rgba(82, 214, 255, 0.12) 1px, transparent 1px),
     linear-gradient(180deg, rgba(5, 8, 16, 0.85), rgba(2, 4, 10, 0.85));
-  background-size: 12px 12px, 100% 100%;
+  background-size: 16px 16px, 100% 100%;
   border: 1px dashed rgba(82, 214, 255, 0.12);
   box-shadow: none;
 }
@@ -406,7 +406,7 @@ main {
   background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.3) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px),
     linear-gradient(180deg, rgba(18, 28, 46, 0.95), rgba(8, 14, 28, 0.95));
-  background-size: 6px 6px, 6px 6px, 100% 100%;
+  background-size: 10px 10px, 10px 10px, 100% 100%;
   box-shadow: inset 0 0 12px rgba(255, 184, 107, 0.15);
 }
 
