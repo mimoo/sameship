@@ -3,6 +3,7 @@
 import {
   HEARING_RANGE,
   getDistance,
+  getDecorAt,
   getDoorAt,
   getMapBounds,
   getRoomAt,
@@ -48,6 +49,8 @@ export default function ShipMap({
     x: localPosition.x,
     y: localPosition.y
   };
+  const localRoom = map.rooms.find((room) => room.id === localRoomId);
+  const highlightAllHands = localRoom?.type === "ALL_HANDS";
 
   const inRangeIds = new Set(
     crew
@@ -61,9 +64,12 @@ export default function ShipMap({
     for (let x = 1; x <= bounds.width; x += 1) {
       const room = getRoomAt(map, x, y);
       const door = getDoorAt(map, x, y);
+      const decor = getDecorAt(map, x, y);
+      const isBlocked = Boolean(decor && !decor.walkable);
+      const isChair = decor?.kind === "chair";
       const inRange =
         room?.id === localRoomId &&
-        getDistance({ x, y }, localPosition) <= HEARING_RANGE + 0.2;
+        (highlightAllHands || getDistance({ x, y }, localPosition) <= HEARING_RANGE + 0.2);
 
       const neighborTop = getRoomAt(map, x, y - 1);
       const neighborRight = getRoomAt(map, x + 1, y);
@@ -110,7 +116,7 @@ export default function ShipMap({
           type="button"
           className={`${getTileClass(room?.type)}${inRange ? " tile-in-range" : ""}${
             door ? ` tile-door ${door.open ? "open" : "closed"}` : ""
-          }`}
+          }${isBlocked ? " tile-blocked" : ""}${isChair ? " tile-chair" : ""}`}
           style={{
             gridColumn: x,
             gridRow: y,
@@ -137,7 +143,7 @@ export default function ShipMap({
               onTileSelect?.(x, y, room.id);
             }
           }}
-          disabled={!room}
+          disabled={!room || isBlocked}
           aria-label={room ? `Move to ${room.name} (${x}, ${y})` : "Void"}
         />
       );
@@ -170,23 +176,39 @@ export default function ShipMap({
             </div>
           ))}
         </div>
-        <div className="ship-characters" style={gridStyle}>
-          {orderedCrew.map((member) => (
+        <div className="ship-decor" style={gridStyle}>
+          {(map.decor ?? []).map((item) => (
             <div
-              key={member.id}
-              className={`character${member.id === localId ? " self" : ""}${
-                inRangeIds.has(member.id) ? " in-range" : ""
-              }`}
+              key={item.id}
+              className={`decor decor-${item.kind}${item.walkable ? " walkable" : ""}`}
               style={{
-                gridColumn: member.x,
-                gridRow: member.y
+                gridColumn: `${item.x} / span ${item.w}`,
+                gridRow: `${item.y} / span ${item.h}`
               }}
-              title={member.name}
-            >
-              <span className="character-core" />
-              <span className="character-label">{member.name}</span>
-            </div>
+            />
           ))}
+        </div>
+        <div className="ship-characters" style={gridStyle}>
+          {orderedCrew.map((member) => {
+            const seat = getDecorAt(map, member.x, member.y);
+            const sitting = seat?.kind === "chair";
+            return (
+              <div
+                key={member.id}
+                className={`character${member.id === localId ? " self" : ""}${
+                  inRangeIds.has(member.id) ? " in-range" : ""
+                }${sitting ? " sitting" : ""}`}
+                style={{
+                  gridColumn: member.x,
+                  gridRow: member.y
+                }}
+                title={member.name}
+              >
+                <span className="character-core" />
+                <span className="character-label">{member.name}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

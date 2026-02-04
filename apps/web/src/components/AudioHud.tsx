@@ -196,6 +196,15 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     applyVolumes();
   }, [crew, localMember, deafened]);
 
+  const statusLabel =
+    status === "connected"
+      ? "Live"
+      : status === "connecting"
+        ? "Connecting"
+        : status === "error"
+          ? "Offline"
+          : "Idle";
+
   return (
     <div className="hud">
       <div className="hud-row">
@@ -203,7 +212,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           <div className="kicker">Status</div>
           <strong>{map.rooms.find((room) => room.id === localRoomId)?.name ?? "Bridge"}</strong>
         </div>
-        <span className="badge">{status}</span>
+        <span className="badge">{statusLabel}</span>
       </div>
       <div className="hud-row">
         <span className="tag">Mic: {micEnabled ? "Open" : "Muted"}</span>
@@ -230,11 +239,6 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           {deafened ? "Undeafen" : "Deafen"}
         </button>
       </div>
-      {status === "error" && (
-        <div className="hud-row">
-          <span className="tag">Check LiveKit + token endpoint</span>
-        </div>
-      )}
     </div>
   );
 }

@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   canTraverseDoor,
+  demoCrew,
   demoMap,
   getRoomAt,
+  isWalkableTile,
   isAudible,
   mapFromApi,
   type CrewMember,
@@ -34,6 +36,7 @@ export default function ShipShell() {
   const [presenceStatus, setPresenceStatus] = useState<
     "disconnected" | "connecting" | "connected"
   >("disconnected");
+  const [hasMoved, setHasMoved] = useState(false);
   const [localRoomId, setLocalRoomId] = useState(demoMap.rooms[0]?.id ?? "");
   const [localPosition, setLocalPosition] = useState({
     x: (demoMap.rooms[0]?.x ?? 1) + 1,
@@ -235,6 +238,7 @@ export default function ShipShell() {
       const nextRoom = getRoomAt(shipMap, x, y);
       if (!currentRoom || !nextRoom) return;
       if (currentRoom.id !== nextRoom.id) return;
+      if (!isWalkableTile(shipMap, x, y)) return;
       moveTo(x, y, roomId);
     },
     [localPosition.x, localPosition.y, moveTo, shipMap]
@@ -246,6 +250,7 @@ export default function ShipShell() {
       const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
       const nextRoom = getRoomAt(shipMap, next.x, next.y);
       if (!currentRoom || !nextRoom) return;
+      if (!isWalkableTile(shipMap, next.x, next.y)) return;
       if (!canTraverseDoor(shipMap, currentRoom, nextRoom, localPosition, next)) return;
       moveTo(next.x, next.y, nextRoom.id);
     },
@@ -279,18 +284,22 @@ export default function ShipShell() {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "ArrowUp" || event.key === "w") {
         event.preventDefault();
+        setHasMoved(true);
         nudgePosition(0, -1);
       }
       if (event.key === "ArrowDown" || event.key === "s") {
         event.preventDefault();
+        setHasMoved(true);
         nudgePosition(0, 1);
       }
       if (event.key === "ArrowLeft" || event.key === "a") {
         event.preventDefault();
+        setHasMoved(true);
         nudgePosition(-1, 0);
       }
       if (event.key === "ArrowRight" || event.key === "d") {
         event.preventDefault();
+        setHasMoved(true);
         nudgePosition(1, 0);
       }
       if (event.key === "e" || event.key === "E") {
@@ -304,7 +313,8 @@ export default function ShipShell() {
   }, [nudgePosition, toggleNearbyDoor]);
 
   const activeCrew = useMemo(() => {
-    if (!callsign || !guestId) return crew;
+    const npcCrew = demoCrew;
+    if (!callsign || !guestId) return [...npcCrew, ...crew];
     const localMember = {
       id: guestId,
       name: callsign,
@@ -313,8 +323,9 @@ export default function ShipShell() {
       x: localPosition.x,
       y: localPosition.y
     };
-    const others = crew.filter((member) => member.id !== guestId);
-    return [localMember, ...others];
+    const npcIds = new Set(npcCrew.map((member) => member.id));
+    const others = crew.filter((member) => member.id !== guestId && !npcIds.has(member.id));
+    return [localMember, ...npcCrew, ...others];
   }, [callsign, crew, guestId, localPosition.x, localPosition.y, localRoomId]);
 
   const hearingLists = useMemo(() => {
@@ -330,12 +341,25 @@ export default function ShipShell() {
       return "Nobody can hear you right now.";
     }
     const names = hearingLists.canHearMe.map((member) => member.name).join(", ");
+    const localRoom = shipMap.rooms.find((room) => room.id === localRoomId);
+    if (localRoom?.type === "ALL_HANDS") {
+      return `${names} can hear you because this is an all-hands room.`;
+    }
+    const remoteAllHands = hearingLists.canHearMe.some((member) => {
+      const room = shipMap.rooms.find((item) => item.id === member.roomId);
+      return room?.type === "ALL_HANDS";
+    });
+    if (remoteAllHands) {
+      return `${names} can hear you because they are in an all-hands room.`;
+    }
     const sameRoom = hearingLists.canHearMe.every((member) => member.roomId === localRoomId);
     if (sameRoom) {
       return `${names} can hear you because they are in the same room.`;
     }
     return `${names} can hear you because they are in your vicinity.`;
-  }, [hearingLists.canHearMe, localRoomId]);
+  }, [hearingLists.canHearMe, localRoomId, shipMap.rooms]);
+
+  const presenceLabel = presenceStatus === "connected" ? "Presence live" : "Presence offline";
 
   const launchWidget = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -377,24 +401,8 @@ export default function ShipShell() {
             <div className="tag">
               Grid: {localPosition.x}, {localPosition.y}
             </div>
-            <div className="tag">WASD / Arrow keys to move</div>
+            {!hasMoved && <div className="tag">Use WASD / Arrow keys to move</div>}
             <div className="tag">Press E to toggle nearby doors</div>
-            <div style={{ display: "grid", gap: 6 }}>
-              <button className="button secondary" onClick={() => nudgePosition(0, -1)}>
-                Nudge up
-              </button>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button className="button secondary" onClick={() => nudgePosition(-1, 0)}>
-                  Left
-                </button>
-                <button className="button secondary" onClick={() => nudgePosition(1, 0)}>
-                  Right
-                </button>
-              </div>
-              <button className="button secondary" onClick={() => nudgePosition(0, 1)}>
-                Nudge down
-              </button>
-            </div>
           </div>
         </div>
       </aside>
@@ -402,7 +410,7 @@ export default function ShipShell() {
       <section className="panel">
         <div className="panel-header">
           <span className="panel-title">Ship map</span>
-          <span className="badge">Presence: {presenceStatus}</span>
+          <span className="badge">{presenceLabel}</span>
         </div>
           <ShipMap
             map={shipMap}

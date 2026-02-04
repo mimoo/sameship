@@ -21,11 +21,24 @@ export type DoorTile = {
   open: boolean;
 };
 
+export type DecorKind = "desk" | "console" | "chair";
+
+export type Decor = {
+  id: string;
+  kind: DecorKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  walkable: boolean;
+};
+
 export type ShipMap = {
   id: string;
   name: string;
   rooms: Room[];
   doors?: DoorTile[];
+  decor?: Decor[];
 };
 
 export const getMapBounds = (map: ShipMap) => {
@@ -46,6 +59,16 @@ export const getRoomAt = (map: ShipMap, x: number, y: number) =>
 export const getDoorAt = (map: ShipMap, x: number, y: number) =>
   map.doors?.find((door) => door.x === x && door.y === y);
 
+export const getDecorAt = (map: ShipMap, x: number, y: number) =>
+  map.decor?.find(
+    (item) => x >= item.x && x < item.x + item.w && y >= item.y && y < item.y + item.h
+  );
+
+export const isWalkableTile = (map: ShipMap, x: number, y: number) => {
+  const decor = getDecorAt(map, x, y);
+  if (decor && !decor.walkable) return false;
+  return true;
+};
 export const canTraverseDoor = (
   map: ShipMap,
   fromRoom: Room | undefined,
@@ -105,158 +128,254 @@ export const demoMap: ShipMap = {
   id: "sameship-alpha",
   name: "Nebula Sprint",
   rooms: [
-    { id: "nav", name: "Nav Loft", type: "OPEN", x: 7, y: 1, w: 5, h: 3, doorClosed: false },
-    { id: "bridge", name: "Bridge", type: "ALL_HANDS", x: 12, y: 1, w: 6, h: 3, doorClosed: false },
-    { id: "comms", name: "Comms Deck", type: "OPEN", x: 18, y: 1, w: 5, h: 3, doorClosed: false },
-    { id: "hall", name: "Main Corridor", type: "OPEN", x: 7, y: 4, w: 12, h: 7, doorClosed: false },
-    { id: "quarters", name: "Crew Quarters", type: "PRIVATE", x: 1, y: 5, w: 6, h: 5, doorClosed: false },
-    { id: "focus", name: "Focus Pods", type: "PRIVATE", x: 19, y: 5, w: 6, h: 4, doorClosed: false },
-    { id: "lab", name: "Signal Lab", type: "OPEN", x: 19, y: 9, w: 6, h: 3, doorClosed: false },
-    { id: "engine", name: "Engine Bay", type: "OPEN", x: 3, y: 11, w: 7, h: 4, doorClosed: false },
-    { id: "canteen", name: "Canteen", type: "OPEN", x: 15, y: 11, w: 8, h: 4, doorClosed: false }
+    { id: "nav", name: "Nav Loft", type: "OPEN", x: 5, y: 1, w: 5, h: 3, doorClosed: false },
+    { id: "bridge", name: "Bridge", type: "OPEN", x: 10, y: 1, w: 6, h: 3, doorClosed: false },
+    { id: "comms", name: "Comms Deck", type: "OPEN", x: 16, y: 1, w: 5, h: 3, doorClosed: false },
+    { id: "corridor-left", name: "Port Corridor", type: "OPEN", x: 5, y: 4, w: 5, h: 3, doorClosed: false },
+    { id: "briefing", name: "Briefing Room", type: "ALL_HANDS", x: 10, y: 4, w: 6, h: 3, doorClosed: false },
+    { id: "corridor-right", name: "Starboard Corridor", type: "OPEN", x: 16, y: 4, w: 5, h: 3, doorClosed: false },
+    { id: "commons", name: "Open Commons", type: "OPEN", x: 5, y: 7, w: 16, h: 6, doorClosed: false },
+    { id: "quarters", name: "Crew Quarters", type: "PRIVATE", x: 1, y: 5, w: 4, h: 6, doorClosed: false },
+    { id: "focus", name: "Focus Pods", type: "PRIVATE", x: 21, y: 5, w: 4, h: 6, doorClosed: false },
+    { id: "lab", name: "Signal Lab", type: "OPEN", x: 21, y: 11, w: 4, h: 2, doorClosed: false },
+    { id: "engine", name: "Engine Bay", type: "OPEN", x: 3, y: 13, w: 7, h: 4, doorClosed: false },
+    { id: "canteen", name: "Canteen", type: "OPEN", x: 14, y: 13, w: 8, h: 4, doorClosed: false }
   ],
   doors: [
     {
       id: "door-nav-1",
       doorId: "door-nav",
-      x: 9,
+      x: 7,
       y: 4,
-      roomId: "hall",
+      roomId: "corridor-left",
       connectsTo: "nav",
       open: true
     },
     {
       id: "door-nav-2",
       doorId: "door-nav",
-      x: 10,
+      x: 8,
       y: 4,
-      roomId: "hall",
+      roomId: "corridor-left",
       connectsTo: "nav",
       open: true
     },
     {
       id: "door-bridge-1",
       doorId: "door-bridge",
-      x: 14,
+      x: 12,
       y: 4,
-      roomId: "hall",
+      roomId: "briefing",
       connectsTo: "bridge",
       open: true
     },
     {
       id: "door-bridge-2",
       doorId: "door-bridge",
-      x: 15,
+      x: 13,
       y: 4,
-      roomId: "hall",
+      roomId: "briefing",
       connectsTo: "bridge",
       open: true
     },
     {
-      id: "door-comms",
+      id: "door-comms-1",
+      doorId: "door-comms",
+      x: 17,
+      y: 4,
+      roomId: "corridor-right",
+      connectsTo: "comms",
+      open: true
+    },
+    {
+      id: "door-comms-2",
       doorId: "door-comms",
       x: 18,
       y: 4,
-      roomId: "hall",
+      roomId: "corridor-right",
       connectsTo: "comms",
+      open: true
+    },
+    {
+      id: "door-left-commons-1",
+      doorId: "door-left-commons",
+      x: 7,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "corridor-left",
+      open: true
+    },
+    {
+      id: "door-left-commons-2",
+      doorId: "door-left-commons",
+      x: 8,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "corridor-left",
+      open: true
+    },
+    {
+      id: "door-briefing-commons-1",
+      doorId: "door-briefing-commons",
+      x: 12,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "briefing",
+      open: true
+    },
+    {
+      id: "door-briefing-commons-2",
+      doorId: "door-briefing-commons",
+      x: 13,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "briefing",
+      open: true
+    },
+    {
+      id: "door-right-commons-1",
+      doorId: "door-right-commons",
+      x: 17,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "corridor-right",
+      open: true
+    },
+    {
+      id: "door-right-commons-2",
+      doorId: "door-right-commons",
+      x: 18,
+      y: 7,
+      roomId: "commons",
+      connectsTo: "corridor-right",
       open: true
     },
     {
       id: "door-quarters-1",
       doorId: "door-quarters",
-      x: 6,
-      y: 6,
-      roomId: "quarters",
-      connectsTo: "hall",
+      x: 5,
+      y: 8,
+      roomId: "commons",
+      connectsTo: "quarters",
       open: false
     },
     {
       id: "door-quarters-2",
       doorId: "door-quarters",
-      x: 6,
-      y: 7,
-      roomId: "quarters",
-      connectsTo: "hall",
+      x: 5,
+      y: 9,
+      roomId: "commons",
+      connectsTo: "quarters",
       open: false
     },
     {
       id: "door-focus-1",
       doorId: "door-focus",
-      x: 19,
-      y: 6,
-      roomId: "focus",
-      connectsTo: "hall",
+      x: 20,
+      y: 8,
+      roomId: "commons",
+      connectsTo: "focus",
       open: false
     },
     {
       id: "door-focus-2",
       doorId: "door-focus",
-      x: 19,
-      y: 7,
-      roomId: "focus",
-      connectsTo: "hall",
+      x: 20,
+      y: 9,
+      roomId: "commons",
+      connectsTo: "focus",
       open: false
     },
     {
       id: "door-lab",
       doorId: "door-lab",
-      x: 19,
-      y: 9,
-      roomId: "lab",
-      connectsTo: "hall",
+      x: 20,
+      y: 11,
+      roomId: "commons",
+      connectsTo: "lab",
       open: true
     },
     {
       id: "door-engine-1",
       doorId: "door-engine",
       x: 7,
-      y: 11,
-      roomId: "engine",
-      connectsTo: "hall",
+      y: 12,
+      roomId: "commons",
+      connectsTo: "engine",
       open: true
     },
     {
       id: "door-engine-2",
       doorId: "door-engine",
       x: 8,
-      y: 11,
-      roomId: "engine",
-      connectsTo: "hall",
+      y: 12,
+      roomId: "commons",
+      connectsTo: "engine",
       open: true
     },
     {
       id: "door-canteen-1",
       doorId: "door-canteen",
-      x: 15,
-      y: 11,
-      roomId: "canteen",
-      connectsTo: "hall",
+      x: 16,
+      y: 12,
+      roomId: "commons",
+      connectsTo: "canteen",
       open: true
     },
     {
       id: "door-canteen-2",
       doorId: "door-canteen",
-      x: 16,
-      y: 11,
-      roomId: "canteen",
-      connectsTo: "hall",
+      x: 17,
+      y: 12,
+      roomId: "commons",
+      connectsTo: "canteen",
       open: true
     }
+  ],
+  decor: [
+    { id: "nav-console", kind: "console", x: 6, y: 2, w: 2, h: 1, walkable: false },
+    { id: "bridge-console", kind: "console", x: 12, y: 2, w: 2, h: 1, walkable: false },
+    { id: "comms-console", kind: "console", x: 17, y: 2, w: 2, h: 1, walkable: false },
+    { id: "briefing-table", kind: "desk", x: 12, y: 5, w: 2, h: 1, walkable: false },
+    { id: "briefing-chair-1", kind: "chair", x: 11, y: 6, w: 1, h: 1, walkable: true },
+    { id: "briefing-chair-2", kind: "chair", x: 14, y: 6, w: 1, h: 1, walkable: true },
+    { id: "commons-desk-1", kind: "desk", x: 10, y: 9, w: 2, h: 1, walkable: false },
+    { id: "commons-desk-2", kind: "desk", x: 13, y: 9, w: 2, h: 1, walkable: false },
+    { id: "commons-console", kind: "console", x: 9, y: 10, w: 2, h: 1, walkable: false },
+    { id: "commons-chair-1", kind: "chair", x: 11, y: 10, w: 1, h: 1, walkable: true },
+    { id: "commons-chair-2", kind: "chair", x: 14, y: 10, w: 1, h: 1, walkable: true },
+    { id: "commons-chair-3", kind: "chair", x: 12, y: 11, w: 1, h: 1, walkable: true },
+    { id: "engine-rig", kind: "console", x: 5, y: 14, w: 3, h: 1, walkable: false },
+    { id: "canteen-table", kind: "desk", x: 16, y: 14, w: 2, h: 1, walkable: false },
+    { id: "canteen-chair-1", kind: "chair", x: 15, y: 15, w: 1, h: 1, walkable: true },
+    { id: "canteen-chair-2", kind: "chair", x: 18, y: 15, w: 1, h: 1, walkable: true }
   ]
 };
 
 export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
   if (!data || !Array.isArray(data.rooms)) return demoMap;
-  const doors = Array.isArray((data as ShipMap).doors)
+  const rawDoors = Array.isArray((data as ShipMap).doors)
     ? (data as ShipMap).doors
     : demoMap.doors;
+  const doors = rawDoors?.map((door) => ({
+    ...door,
+    open: Boolean(door.open)
+  }));
+  const rawDecor = Array.isArray((data as ShipMap).decor)
+    ? (data as ShipMap).decor
+    : demoMap.decor;
+  const decor = rawDecor?.map((item) => ({
+    ...item,
+    walkable: Boolean(item.walkable)
+  }));
   return {
     ...data,
     rooms: data.rooms.map((room) => ({
       ...room,
       doorClosed: room.doorClosed ?? false
     })),
-    doors
+    doors,
+    decor
   };
 };
 
@@ -270,8 +389,6 @@ export type CrewMember = {
 };
 
 export const demoCrew: CrewMember[] = [
-  { id: "1", name: "Aya", status: "online", roomId: "bridge", x: 14, y: 2 },
-  { id: "2", name: "Kiran", status: "online", roomId: "engine", x: 5, y: 12 },
-  { id: "3", name: "Mira", status: "away", roomId: "lab", x: 21, y: 10 },
-  { id: "4", name: "Soren", status: "online", roomId: "canteen", x: 18, y: 12 }
+  { id: "npc-meeting", name: "Meeting Bot", status: "online", roomId: "briefing", x: 11, y: 5 },
+  { id: "npc-commons", name: "Commons DJ", status: "online", roomId: "commons", x: 12, y: 10 }
 ];

@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { demoMap, isAudible, mapFromApi, type CrewMember, type ShipMap } from "@/lib/map";
+import {
+  demoCrew,
+  demoMap,
+  isAudible,
+  mapFromApi,
+  type CrewMember,
+  type ShipMap
+} from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 import HearingLists from "@/components/HearingLists";
 import ShipMap from "@/components/ShipMap";
@@ -222,9 +229,13 @@ export default function WidgetShell() {
   }, [callsign, guestId, localPosition.x, localPosition.y, localRoomId]);
 
   const activeCrew = useMemo(() => {
-    if (!localMember) return crew;
-    const others = crew.filter((member) => member.id !== localMember.id);
-    return [localMember, ...others];
+    const npcCrew = demoCrew;
+    if (!localMember) return [...npcCrew, ...crew];
+    const npcIds = new Set(npcCrew.map((member) => member.id));
+    const others = crew.filter(
+      (member) => member.id !== localMember.id && !npcIds.has(member.id)
+    );
+    return [localMember, ...npcCrew, ...others];
   }, [crew, localMember]);
 
   const hearingLists = useMemo(() => {
