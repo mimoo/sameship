@@ -4,8 +4,7 @@ import type { CrewMember, ShipMap } from "@/lib/map";
 
 type HearingListsProps = {
   map: ShipMap;
-  canHear: CrewMember[];
-  canHearMe: CrewMember[];
+  audible: CrewMember[];
 };
 
 const renderList = (list: CrewMember[], map: ShipMap) => {
@@ -25,16 +24,12 @@ const renderList = (list: CrewMember[], map: ShipMap) => {
   );
 };
 
-export default function HearingLists({ map, canHear, canHearMe }: HearingListsProps) {
+export default function HearingLists({ map, audible }: HearingListsProps) {
   return (
     <div className="hearing-lists">
       <div className="hearing-column">
-        <span className="kicker">I can hear</span>
-        {renderList(canHear, map)}
-      </div>
-      <div className="hearing-column">
-        <span className="kicker">Can hear me</span>
-        {renderList(canHearMe, map)}
+        <span className="kicker">In range</span>
+        {renderList(audible, map)}
       </div>
     </div>
   );

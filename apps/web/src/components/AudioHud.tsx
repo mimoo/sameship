@@ -202,7 +202,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
       : status === "connecting"
         ? "Connecting"
         : status === "error"
-          ? "Offline"
+          ? "Not configured"
           : "Idle";
 
   return (

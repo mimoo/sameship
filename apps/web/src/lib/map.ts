@@ -108,10 +108,8 @@ export const getHearingVolume = (
 
   if (!localRoom || !remoteRoom) return 0;
 
-  const anyAllHands = localRoom.type === "ALL_HANDS" || remoteRoom.type === "ALL_HANDS";
-  if (anyAllHands) return 1;
-
   if (local.roomId !== remote.roomId) return 0;
+  if (localRoom.type === "ALL_HANDS") return 1;
 
   const distance = getDistance(local, remote);
   if (distance > HEARING_RANGE) return 0;
@@ -129,17 +127,17 @@ export const demoMap: ShipMap = {
   name: "Nebula Sprint",
   rooms: [
     { id: "nav", name: "Nav Loft", type: "OPEN", x: 5, y: 1, w: 5, h: 3, doorClosed: false },
-    { id: "bridge", name: "Bridge", type: "OPEN", x: 10, y: 1, w: 6, h: 3, doorClosed: false },
+    { id: "bridge", name: "Bridge", type: "ALL_HANDS", x: 10, y: 1, w: 6, h: 3, doorClosed: false },
     { id: "comms", name: "Comms Deck", type: "OPEN", x: 16, y: 1, w: 5, h: 3, doorClosed: false },
     { id: "corridor-left", name: "Port Corridor", type: "OPEN", x: 5, y: 4, w: 5, h: 3, doorClosed: false },
     { id: "briefing", name: "Briefing Room", type: "ALL_HANDS", x: 10, y: 4, w: 6, h: 3, doorClosed: false },
     { id: "corridor-right", name: "Starboard Corridor", type: "OPEN", x: 16, y: 4, w: 5, h: 3, doorClosed: false },
-    { id: "commons", name: "Open Commons", type: "OPEN", x: 5, y: 7, w: 16, h: 6, doorClosed: false },
+    { id: "commons", name: "Open Commons", type: "OPEN", x: 5, y: 7, w: 17, h: 7, doorClosed: false },
     { id: "quarters", name: "Crew Quarters", type: "PRIVATE", x: 1, y: 5, w: 4, h: 6, doorClosed: false },
-    { id: "focus", name: "Focus Pods", type: "PRIVATE", x: 21, y: 5, w: 4, h: 6, doorClosed: false },
-    { id: "lab", name: "Signal Lab", type: "OPEN", x: 21, y: 11, w: 4, h: 2, doorClosed: false },
-    { id: "engine", name: "Engine Bay", type: "OPEN", x: 3, y: 13, w: 7, h: 4, doorClosed: false },
-    { id: "canteen", name: "Canteen", type: "OPEN", x: 14, y: 13, w: 8, h: 4, doorClosed: false }
+    { id: "focus", name: "Focus Pods", type: "PRIVATE", x: 22, y: 5, w: 4, h: 6, doorClosed: false },
+    { id: "lab", name: "Signal Lab", type: "OPEN", x: 22, y: 11, w: 4, h: 2, doorClosed: false },
+    { id: "engine", name: "Engine Bay", type: "OPEN", x: 3, y: 14, w: 7, h: 4, doorClosed: false },
+    { id: "canteen", name: "Canteen", type: "OPEN", x: 14, y: 14, w: 8, h: 4, doorClosed: false }
   ],
   doors: [
     {
@@ -271,7 +269,7 @@ export const demoMap: ShipMap = {
     {
       id: "door-focus-1",
       doorId: "door-focus",
-      x: 20,
+      x: 21,
       y: 8,
       roomId: "commons",
       connectsTo: "focus",
@@ -280,7 +278,7 @@ export const demoMap: ShipMap = {
     {
       id: "door-focus-2",
       doorId: "door-focus",
-      x: 20,
+      x: 21,
       y: 9,
       roomId: "commons",
       connectsTo: "focus",
@@ -289,7 +287,7 @@ export const demoMap: ShipMap = {
     {
       id: "door-lab",
       doorId: "door-lab",
-      x: 20,
+      x: 21,
       y: 11,
       roomId: "commons",
       connectsTo: "lab",
@@ -299,7 +297,7 @@ export const demoMap: ShipMap = {
       id: "door-engine-1",
       doorId: "door-engine",
       x: 7,
-      y: 12,
+      y: 13,
       roomId: "commons",
       connectsTo: "engine",
       open: true
@@ -308,7 +306,7 @@ export const demoMap: ShipMap = {
       id: "door-engine-2",
       doorId: "door-engine",
       x: 8,
-      y: 12,
+      y: 13,
       roomId: "commons",
       connectsTo: "engine",
       open: true
@@ -317,7 +315,7 @@ export const demoMap: ShipMap = {
       id: "door-canteen-1",
       doorId: "door-canteen",
       x: 16,
-      y: 12,
+      y: 13,
       roomId: "commons",
       connectsTo: "canteen",
       open: true
@@ -326,7 +324,7 @@ export const demoMap: ShipMap = {
       id: "door-canteen-2",
       doorId: "door-canteen",
       x: 17,
-      y: 12,
+      y: 13,
       roomId: "commons",
       connectsTo: "canteen",
       open: true

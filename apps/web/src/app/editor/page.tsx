@@ -5,6 +5,24 @@ import { useEffect, useMemo, useState } from "react";
 import EditorCanvas from "@/components/EditorCanvas";
 import { demoMap, mapFromApi, type Room, type RoomType, type ShipMap } from "@/lib/map";
 
+const LOCAL_MAP_KEY = "sameship:map";
+
+const readStoredMap = () => {
+  if (typeof window === "undefined") return null;
+  const stored = window.localStorage.getItem(LOCAL_MAP_KEY);
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored) as ShipMap;
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredMap = (map: ShipMap) => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(LOCAL_MAP_KEY, JSON.stringify(map));
+};
+
 const palette = [
   { label: "Open room", detail: "Spatial audio" },
   { label: "Private room", detail: "Sound isolated" },
@@ -16,21 +34,46 @@ const roomTypes: RoomType[] = ["OPEN", "PRIVATE", "ALL_HANDS"];
 export default function EditorPage() {
   const [shipMap, setShipMap] = useState<ShipMap>(demoMap);
   const [selectedRoomId, setSelectedRoomId] = useState<string>(demoMap.rooms[0]?.id ?? "");
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "local" | "error">("idle");
 
   useEffect(() => {
     const load = async () => {
+      const stored = readStoredMap();
       try {
         const res = await fetch("/api/map/active");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("map_fetch_failed");
         const data = await res.json();
-        const nextMap = mapFromApi(data.map);
-        setShipMap(nextMap);
-        setSelectedRoomId((prev) =>
-          nextMap.rooms.find((room) => room.id === prev) ? prev : nextMap.rooms[0]?.id ?? ""
-        );
+        if (data?.warning === "db_unavailable" && stored) {
+          const fallbackMap = mapFromApi(stored);
+          setShipMap(fallbackMap);
+          setSelectedRoomId((prev) =>
+            fallbackMap.rooms.find((room) => room.id === prev)
+              ? prev
+              : fallbackMap.rooms[0]?.id ?? ""
+          );
+          return;
+        }
+        const nextMap = data?.map ? mapFromApi(data.map) : null;
+        if (nextMap) {
+          setShipMap(nextMap);
+          setSelectedRoomId((prev) =>
+            nextMap.rooms.find((room) => room.id === prev)
+              ? prev
+              : nextMap.rooms[0]?.id ?? ""
+          );
+          if (!data?.warning) writeStoredMap(nextMap);
+          return;
+        }
       } catch {
-        // keep demo map
+        if (stored) {
+          const fallbackMap = mapFromApi(stored);
+          setShipMap(fallbackMap);
+          setSelectedRoomId((prev) =>
+            fallbackMap.rooms.find((room) => room.id === prev)
+              ? prev
+              : fallbackMap.rooms[0]?.id ?? ""
+          );
+        }
       }
     };
     void load();
@@ -59,14 +102,14 @@ export default function EditorPage() {
         body: JSON.stringify(shipMap)
       });
       const data = await res.json().catch(() => null);
-      if (data?.map) {
-        setShipMap(mapFromApi(data.map));
-      }
+      const nextMap = data?.map ? mapFromApi(data.map) : shipMap;
+      setShipMap(nextMap);
+      writeStoredMap(nextMap);
       if (!res.ok && res.status !== 503) {
         setStatus("error");
         return;
       }
-      setStatus("saved");
+      setStatus(res.status === 503 ? "local" : "saved");
       setTimeout(() => setStatus("idle"), 1500);
     } catch {
       setStatus("error");
@@ -116,6 +159,7 @@ export default function EditorPage() {
             <div className="panel-header">
               <span className="panel-title">Room settings</span>
               {status === "saved" && <span className="badge">Saved</span>}
+              {status === "local" && <span className="badge">Local</span>}
               {status === "error" && <span className="badge">Error</span>}
             </div>
             {selectedRoom ? (

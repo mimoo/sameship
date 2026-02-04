@@ -15,6 +15,7 @@ import ShipMap from "@/components/ShipMap";
 
 const LOCAL_STATE_KEY = "sameship:local";
 const AUDIO_STATE_KEY = "sameship:audio";
+const LOCAL_MAP_KEY = "sameship:map";
 
 const getPresenceUrl = () => {
   const base = process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:4001";
@@ -50,6 +51,22 @@ const readAudioState = () => {
   } catch {
     return null;
   }
+};
+
+const readStoredMap = () => {
+  if (typeof window === "undefined") return null;
+  const stored = window.localStorage.getItem(LOCAL_MAP_KEY);
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored) as ShipMap;
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredMap = (map: ShipMap) => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(LOCAL_MAP_KEY, JSON.stringify(map));
 };
 
 export default function WidgetShell() {
@@ -128,13 +145,25 @@ export default function WidgetShell() {
 
   useEffect(() => {
     const load = async () => {
+      const stored = readStoredMap();
       try {
         const res = await fetch("/api/map/active");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("map_fetch_failed");
         const data = await res.json();
-        setShipMap(mapFromApi(data.map));
+        if (data?.warning === "db_unavailable" && stored) {
+          setShipMap(mapFromApi(stored));
+          return;
+        }
+        const nextMap = data?.map ? mapFromApi(data.map) : null;
+        if (nextMap) {
+          setShipMap(nextMap);
+          if (!data?.warning) writeStoredMap(nextMap);
+          return;
+        }
       } catch {
-        // fallback to demo map
+        if (stored) {
+          setShipMap(mapFromApi(stored));
+        }
       }
     };
     void load();
@@ -238,11 +267,10 @@ export default function WidgetShell() {
     return [localMember, ...npcCrew, ...others];
   }, [crew, localMember]);
 
-  const hearingLists = useMemo(() => {
-    if (!localMember) return { canHear: [], canHearMe: [] };
+  const audibleCrew = useMemo(() => {
+    if (!localMember) return [];
     const others = activeCrew.filter((member) => member.id !== localMember.id);
-    const audible = others.filter((member) => isAudible(shipMap, localMember, member));
-    return { canHear: audible, canHearMe: audible };
+    return others.filter((member) => isAudible(shipMap, localMember, member));
   }, [activeCrew, localMember, shipMap]);
 
   const localOnlyCrew = useMemo(() => (localMember ? [localMember] : []), [localMember]);
@@ -265,12 +293,19 @@ export default function WidgetShell() {
     updateAudioState({ micEnabled, deafened: !deafened });
   };
 
+  const presenceLabel =
+    presenceStatus === "connected"
+      ? "Presence live"
+      : presenceStatus === "connecting"
+        ? "Presence connecting"
+        : "Presence offline";
+
   return (
     <main className="widget-shell">
       <div className="panel widget-panel">
         <div className="panel-header">
           <span className="panel-title">Sameship widget</span>
-          <span className="badge">{presenceStatus}</span>
+          <span className="badge">{presenceLabel}</span>
         </div>
         <div className="widget-meta">
           <strong>{callsign ?? "Pilot"}</strong>
@@ -302,13 +337,9 @@ export default function WidgetShell() {
         <div>
           <div className="panel-header">
             <span className="panel-title">Hearing range</span>
-            <span className="badge">{hearingLists.canHear.length} in range</span>
+            <span className="badge">{audibleCrew.length} in range</span>
           </div>
-          <HearingLists
-            map={shipMap}
-            canHear={hearingLists.canHear}
-            canHearMe={hearingLists.canHearMe}
-          />
+          <HearingLists map={shipMap} audible={audibleCrew} />
         </div>
       </div>
     </main>
