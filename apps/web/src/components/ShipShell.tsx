@@ -402,6 +402,11 @@ export default function ShipShell() {
     return others.filter((member) => isAudible(shipMap, local, member));
   }, [activeCrew, guestId, localRoomId, localPosition.x, localPosition.y, shipMap]);
 
+  const currentRoomName = useMemo(
+    () => shipMap.rooms.find((room) => room.id === localRoomId)?.name ?? "Unknown",
+    [localRoomId, shipMap.rooms]
+  );
+
   const hearingNote = useMemo(() => {
     if (audibleCrew.length === 0) {
       return "Nobody can hear you right now.";
@@ -549,6 +554,7 @@ export default function ShipShell() {
             <div className="tag">
               Grid: {localPosition.x}, {localPosition.y}
             </div>
+            <div className="tag">Room: {currentRoomName}</div>
             {!hasMoved && <div className="tag">Use WASD / Arrow keys to move</div>}
             {isNearDoor && <div className="tag">Press E to toggle nearby doors</div>}
           </div>

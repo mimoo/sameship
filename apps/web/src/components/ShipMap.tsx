@@ -106,7 +106,7 @@ export default function ShipMap({
         if (doorLeft?.open && doorLeft.connectsTo === room.id) wallLeft = false;
       }
 
-      const wallWidth = "3px";
+      const wallWidth = "2px";
       const thinWidth = "1px";
       const wallColor = "rgba(82, 214, 255, 0.45)";
       const doorColor = "rgba(255, 184, 107, 0.9)";
@@ -161,20 +161,6 @@ export default function ShipMap({
       <div className="ship-deck">
         <div className="ship-grid" style={gridStyle}>
           {tiles}
-        </div>
-        <div className="room-labels" style={gridStyle}>
-          {map.rooms.map((room) => (
-            <div
-              key={room.id}
-              className="room-label"
-              style={{
-                gridColumn: `${room.x} / span ${room.w}`,
-                gridRow: `${room.y} / span ${room.h}`
-              }}
-            >
-              <span className="room-name">{room.name}</span>
-            </div>
-          ))}
         </div>
         <div className="ship-decor" style={gridStyle}>
           {(map.decor ?? []).map((item) => (
