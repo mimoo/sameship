@@ -27,6 +27,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
   const mapRef = useRef(map);
   const localRef = useRef({ roomId: localRoomId, x: localPosition.x, y: localPosition.y });
   const deafenedRef = useRef(deafened);
+  const initialJoinPrompted = useRef(false);
   const audioStorageKey = "sameship:audio";
 
   useEffect(() => {
@@ -37,6 +38,15 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
   useEffect(() => {
     setPendingMicEnabled(micEnabled);
   }, [micEnabled]);
+
+  useEffect(() => {
+    if (initialJoinPrompted.current) return;
+    if (status !== "disconnected") return;
+    if (!callsign) return;
+    initialJoinPrompted.current = true;
+    setPendingMicEnabled(micEnabled);
+    setJoinModalOpen(true);
+  }, [callsign, micEnabled, status]);
 
   useEffect(() => {
     if (status !== "disconnected") {
