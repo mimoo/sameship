@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   demoCrew,
   demoMap,
+  getSpawnPosition,
   isAudible,
+  isWalkableTile,
   mapFromApi,
   type CrewMember,
   type ShipMap
@@ -70,6 +72,7 @@ const writeStoredMap = (map: ShipMap) => {
 };
 
 export default function WidgetShell() {
+  const initialSpawn = getSpawnPosition(demoMap);
   const [shipMap, setShipMap] = useState<ShipMap>(demoMap);
   const [crew, setCrew] = useState<CrewMember[]>([]);
   const [presenceStatus, setPresenceStatus] = useState<
@@ -77,10 +80,10 @@ export default function WidgetShell() {
   >("disconnected");
   const [callsign, setCallsign] = useState<string | null>(null);
   const [guestId, setGuestId] = useState<string | null>(null);
-  const [localRoomId, setLocalRoomId] = useState(demoMap.rooms[0]?.id ?? "");
+  const [localRoomId, setLocalRoomId] = useState(initialSpawn.roomId);
   const [localPosition, setLocalPosition] = useState({
-    x: (demoMap.rooms[0]?.x ?? 1) + 1,
-    y: (demoMap.rooms[0]?.y ?? 1) + 1
+    x: initialSpawn.x,
+    y: initialSpawn.y
   });
   const [micEnabled, setMicEnabled] = useState(true);
   const [deafened, setDeafened] = useState(false);
@@ -170,14 +173,20 @@ export default function WidgetShell() {
   }, []);
 
   useEffect(() => {
-    if (!shipMap.rooms.find((room) => room.id === localRoomId)) {
-      const nextRoom = shipMap.rooms[0];
-      if (nextRoom) {
-        setLocalRoomId(nextRoom.id);
-        setLocalPosition({ x: nextRoom.x + 1, y: nextRoom.y + 1 });
+    const currentRoom = shipMap.rooms.find((room) => room.id === localRoomId);
+    if (!currentRoom) {
+      const spawn = getSpawnPosition(shipMap);
+      if (spawn.roomId) {
+        setLocalRoomId(spawn.roomId);
+        setLocalPosition({ x: spawn.x, y: spawn.y });
       }
+      return;
     }
-  }, [shipMap, localRoomId]);
+    if (!isWalkableTile(shipMap, localPosition.x, localPosition.y)) {
+      const spawn = getSpawnPosition(shipMap, currentRoom.id);
+      setLocalPosition({ x: spawn.x, y: spawn.y });
+    }
+  }, [localPosition.x, localPosition.y, localRoomId, shipMap]);
 
   const upsertCrew = useCallback((member: CrewMember) => {
     setCrew((prev) => {

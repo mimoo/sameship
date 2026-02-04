@@ -69,6 +69,19 @@ export const isWalkableTile = (map: ShipMap, x: number, y: number) => {
   if (decor && !decor.walkable) return false;
   return true;
 };
+
+export const getSpawnPosition = (map: ShipMap, roomId?: string) => {
+  const room = roomId ? map.rooms.find((candidate) => candidate.id === roomId) : map.rooms[0];
+  if (!room) return { roomId: "", x: 1, y: 1 };
+  for (let y = room.y; y < room.y + room.h; y += 1) {
+    for (let x = room.x; x < room.x + room.w; x += 1) {
+      if (isWalkableTile(map, x, y)) {
+        return { roomId: room.id, x, y };
+      }
+    }
+  }
+  return { roomId: room.id, x: room.x, y: room.y };
+};
 export const canTraverseDoor = (
   map: ShipMap,
   fromRoom: Room | undefined,
