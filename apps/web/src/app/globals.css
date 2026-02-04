@@ -515,6 +515,55 @@ main {
   white-space: nowrap;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 18, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  padding: 24px;
+}
+
+.modal-card {
+  width: min(420px, 92vw);
+  background: rgba(10, 16, 34, 0.95);
+  border: 1px solid rgba(82, 214, 255, 0.24);
+  border-radius: 16px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 30px 80px rgba(2, 6, 18, 0.7);
+}
+
+.modal-card .panel-header {
+  padding: 0;
+}
+
+.modal-options {
+  display: grid;
+  gap: 10px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.toggle-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 @keyframes starfield {
   from {
     transform: translate3d(0, 0, 0);

@@ -18,6 +18,8 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
   );
   const [micEnabled, setMicEnabled] = useState(true);
   const [deafened, setDeafened] = useState(false);
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
+  const [pendingMicEnabled, setPendingMicEnabled] = useState(true);
   const [callsign, setCallsign] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
   const identityRef = useRef<string | null>(null);
@@ -31,6 +33,27 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     setCallsign(getCallsign());
     identityRef.current = ensureGuestId();
   }, []);
+
+  useEffect(() => {
+    setPendingMicEnabled(micEnabled);
+  }, [micEnabled]);
+
+  useEffect(() => {
+    if (status !== "disconnected") {
+      setJoinModalOpen(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (!joinModalOpen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setJoinModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [joinModalOpen]);
 
   useEffect(() => {
     return () => {
@@ -136,11 +159,12 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     });
   };
 
-  const connectAudio = async () => {
+  const connectAudio = async (desiredMicEnabled = micEnabled) => {
     if (status === "connecting" || status === "connected") return;
     if (!callsign) return;
 
     setStatus("connecting");
+    setMicEnabled(desiredMicEnabled);
     try {
       const identity = identityRef.current ?? ensureGuestId();
       if (!identity) throw new Error("missing_identity");
@@ -168,7 +192,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
       room.on(RoomEvent.ParticipantDisconnected, applyVolumes);
 
       await room.connect(url, token, { autoSubscribe: true });
-      await room.localParticipant.setMicrophoneEnabled(micEnabled);
+      await room.localParticipant.setMicrophoneEnabled(desiredMicEnabled);
 
       roomRef.current = room;
       setStatus("connected");
@@ -190,6 +214,17 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
 
   const toggleDeafen = () => {
     setDeafened((prev) => !prev);
+  };
+
+  const openJoinModal = () => {
+    if (status !== "disconnected") return;
+    setPendingMicEnabled(micEnabled);
+    setJoinModalOpen(true);
+  };
+
+  const confirmJoin = () => {
+    setJoinModalOpen(false);
+    void connectAudio(pendingMicEnabled);
   };
 
   useEffect(() => {
@@ -226,7 +261,7 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
         ) : (
           <button
             className="button secondary"
-            onClick={connectAudio}
+            onClick={openJoinModal}
             disabled={status === "connecting" || !callsign}
           >
             Join audio
@@ -239,6 +274,39 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           {deafened ? "Undeafen" : "Deafen"}
         </button>
       </div>
+      {joinModalOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <div className="panel-header">
+              <span className="panel-title">Join audio</span>
+            </div>
+            <p className="muted">
+              Choose your mic state before connecting to the room.
+            </p>
+            <div className="modal-options">
+              <label className="toggle-row">
+                <input
+                  type="checkbox"
+                  checked={pendingMicEnabled}
+                  onChange={(event) => setPendingMicEnabled(event.target.checked)}
+                />
+                <span>Mic on</span>
+              </label>
+              <span className="tag">
+                You will join {pendingMicEnabled ? "unmuted" : "muted"}.
+              </span>
+            </div>
+            <div className="modal-actions">
+              <button className="button ghost" onClick={() => setJoinModalOpen(false)}>
+                Cancel
+              </button>
+              <button className="button secondary" onClick={confirmJoin}>
+                Join audio
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
