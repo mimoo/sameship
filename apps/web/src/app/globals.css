@@ -515,34 +515,35 @@ main {
   white-space: nowrap;
 }
 
-.modal-backdrop {
+.audio-gate {
   position: fixed;
   inset: 0;
-  background: rgba(3, 6, 18, 0.72);
+  background: radial-gradient(circle at top, rgba(82, 214, 255, 0.18), transparent 55%),
+    rgba(3, 6, 18, 0.9);
   display: grid;
   place-items: center;
-  z-index: 40;
+  z-index: 60;
   padding: 24px;
 }
 
-.modal-card {
-  width: min(420px, 92vw);
-  background: rgba(10, 16, 34, 0.95);
-  border: 1px solid rgba(82, 214, 255, 0.24);
-  border-radius: 16px;
-  padding: 18px;
+.audio-gate-card {
+  width: min(520px, 92vw);
+  background: rgba(10, 16, 34, 0.98);
+  border: 1px solid rgba(82, 214, 255, 0.3);
+  border-radius: 18px;
+  padding: 24px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
   box-shadow: 0 30px 80px rgba(2, 6, 18, 0.7);
 }
 
-.modal-card .panel-header {
+.audio-gate-card .panel-header {
   padding: 0;
 }
 
-.modal-options {
+.audio-gate-options {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .toggle-row {
@@ -558,7 +559,7 @@ main {
   accent-color: var(--accent);
 }
 
-.modal-actions {
+.audio-gate-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;

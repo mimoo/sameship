@@ -2,6 +2,7 @@
 
 import { Room, RoomEvent } from "livekit-client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { getHearingVolume, type CrewMember, type ShipMap } from "@/lib/map";
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 
@@ -284,39 +285,42 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           {deafened ? "Undeafen" : "Deafen"}
         </button>
       </div>
-      {joinModalOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="panel-header">
-              <span className="panel-title">Join audio</span>
-            </div>
-            <p className="muted">
-              Choose your mic state before connecting to the room.
-            </p>
-            <div className="modal-options">
-              <label className="toggle-row">
-                <input
-                  type="checkbox"
-                  checked={pendingMicEnabled}
-                  onChange={(event) => setPendingMicEnabled(event.target.checked)}
-                />
-                <span>Mic on</span>
-              </label>
-              <span className="tag">
-                You will join {pendingMicEnabled ? "unmuted" : "muted"}.
-              </span>
-            </div>
-            <div className="modal-actions">
-              <button className="button ghost" onClick={() => setJoinModalOpen(false)}>
-                Cancel
-              </button>
-              <button className="button secondary" onClick={confirmJoin}>
-                Join audio
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {joinModalOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="audio-gate" role="dialog" aria-modal="true">
+              <div className="audio-gate-card">
+                <div className="panel-header">
+                  <span className="panel-title">Join audio</span>
+                </div>
+                <p className="muted">
+                  Choose your mic state before connecting to the room.
+                </p>
+                <div className="audio-gate-options">
+                  <label className="toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={pendingMicEnabled}
+                      onChange={(event) => setPendingMicEnabled(event.target.checked)}
+                    />
+                    <span>Mic on</span>
+                  </label>
+                  <span className="tag">
+                    You will join {pendingMicEnabled ? "unmuted" : "muted"}.
+                  </span>
+                </div>
+                <div className="audio-gate-actions">
+                  <button className="button ghost" onClick={() => setJoinModalOpen(false)}>
+                    Cancel
+                  </button>
+                  <button className="button secondary" onClick={confirmJoin}>
+                    Join audio
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
