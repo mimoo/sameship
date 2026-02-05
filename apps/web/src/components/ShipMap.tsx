@@ -6,6 +6,7 @@ import {
   Assets,
   Container,
   Graphics,
+  Rectangle,
   Text,
   Texture,
   TilingSprite
@@ -31,8 +32,6 @@ const WALL_WIDTH = 4;
 const WALL_COLOR = 0x3b5a76;
 const DOOR_COLOR = 0xff9e5c;
 const HIGHLIGHT_COLOR = 0x6fffe0;
-const DOOR_OPEN_GLOW = 0xa6ffea;
-const DOOR_CLOSED_GLOW = 0xffd8b4;
 
 const SPRITES: Record<string, string> = {
   console:
@@ -413,9 +412,8 @@ export default function ShipMap({
         const side = getDoorSide(map, door);
         if (!side) return;
         const position = getTilePosition(door.x, door.y);
-        const thickness = Math.max(12, Math.round(WALL_WIDTH * 4));
+        const thickness = WALL_WIDTH;
         const length = Math.round(TILE_SIZE * 0.9);
-        const glowPad = Math.round(thickness * 0.55);
         let x = position.x;
         let y = position.y;
         let width = length;
@@ -444,101 +442,31 @@ export default function ShipMap({
 
         const key = door.doorId ?? door.id;
         const isNear = nearDoorKeys.has(key);
-        const glow = new Graphics();
-        glow.rect(x - glowPad, y - glowPad, width + glowPad * 2, height + glowPad * 2);
-        glow.fill({
-          color: door.open ? DOOR_OPEN_GLOW : DOOR_CLOSED_GLOW,
-          alpha: door.open ? (isNear ? 0.45 : 0.25) : isNear ? 0.35 : 0.18
-        });
-        glow.eventMode = "none";
-        doorLayer.addChild(glow);
-
-        const plate = new Graphics();
-        plate.rect(x, y, width, height);
-        plate.fill({
-          color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-          alpha: door.open ? (isNear ? 1 : 0.85) : 1
-        });
-        plate.stroke({
-          width: isNear ? 3.2 : 2.5,
-          color: door.open ? 0x1f4e44 : 0x402214,
-          alpha: 0.95
-        });
-        if (door.open) {
-          const stripe = new Graphics();
-          const stripeWidth = width * 0.72;
-          const stripeHeight = Math.max(2, height * 0.2);
-          stripe.rect(
-            x + (width - stripeWidth) / 2,
-            y + (height - stripeHeight) / 2,
-            stripeWidth,
-            stripeHeight
-          );
-          stripe.fill({ color: 0xffffff, alpha: 0.3 });
-          stripe.eventMode = "none";
-          doorLayer.addChild(stripe);
-        } else {
-          const inner = new Graphics();
-          inner.rect(
-            x + width * 0.28,
-            y + height * 0.28,
-            width * 0.44,
-            height * 0.44
-          );
-          inner.fill({ color: 0x2a1a0f, alpha: 0.95 });
-          inner.eventMode = "none";
-          doorLayer.addChild(inner);
-        }
-        const indicator = new Graphics();
-        const indicatorSize = Math.max(
-          2,
-          Math.round(Math.min(width, height) * (isNear ? 0.4 : 0.28))
-        );
-        indicator.rect(
-          x + (width - indicatorSize) / 2,
-          y + (height - indicatorSize) / 2,
-          indicatorSize,
-          indicatorSize
-        );
-        indicator.fill({
-          color: door.open ? 0xffffff : 0x2f170d,
-          alpha: door.open ? (isNear ? 0.8 : 0.5) : isNear ? 0.85 : 0.7
-        });
-        indicator.eventMode = "none";
-        doorLayer.addChild(indicator);
-
         const roomLight = new Graphics();
-        const lightSize = Math.max(10, Math.round(TILE_SIZE * 0.32));
+        const lightSize = Math.max(8, Math.round(TILE_SIZE * 0.26));
         let lightX = position.x + TILE_SIZE / 2 - lightSize / 2;
         let lightY = position.y + TILE_SIZE / 2 - lightSize / 2;
         if (side === "top") lightY = position.y + 2;
         if (side === "bottom") lightY = position.y + TILE_SIZE - lightSize - 2;
         if (side === "left") lightX = position.x + 2;
         if (side === "right") lightX = position.x + TILE_SIZE - lightSize - 2;
-        const lightGlow = new Graphics();
-        lightGlow.roundRect(lightX - 3, lightY - 3, lightSize + 6, lightSize + 6, 4);
-        lightGlow.fill({
-          color: door.open ? DOOR_OPEN_GLOW : DOOR_CLOSED_GLOW,
-          alpha: 0.35
-        });
-        lightGlow.eventMode = "none";
-        doorLayer.addChild(lightGlow);
-
         roomLight.roundRect(lightX, lightY, lightSize, lightSize, 2);
         roomLight.fill({
           color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-          alpha: isNear ? 1 : 0.95
+          alpha: isNear ? 1 : 0.9
         });
         roomLight.stroke({ width: 1.2, color: 0x0b101e, alpha: 0.95 });
         roomLight.eventMode = "none";
         doorLayer.addChild(roomLight);
-        plate.eventMode = "static";
-        plate.cursor = "pointer";
-        plate.on("pointerdown", () => {
-          const key = door.doorId ?? door.id;
+
+        const hitbox = new Graphics();
+        hitbox.hitArea = new Rectangle(x, y, width, height);
+        hitbox.eventMode = "static";
+        hitbox.cursor = "pointer";
+        hitbox.on("pointerdown", () => {
           onDoorToggle?.(key);
         });
-        doorLayer.addChild(plate);
+        doorLayer.addChild(hitbox);
       });
 
       (map.decor ?? []).forEach((item) => {
