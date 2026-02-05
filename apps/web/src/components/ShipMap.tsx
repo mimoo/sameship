@@ -24,12 +24,12 @@ import {
   type ShipMap
 } from "@/lib/map";
 
-const TILE_SIZE = 32;
+const TILE_SIZE = 40;
 const TILE_GAP = 1;
 const TILE_SPAN = TILE_SIZE + TILE_GAP;
-const PADDING = 8;
-const WALL_WIDTH = 4;
-const WALL_COLOR = 0x3b5a76;
+const PADDING = 14;
+const WALL_WIDTH = 3;
+const WALL_COLOR = 0x5b7fa1;
 const DOOR_COLOR = 0xff9e5c;
 const HIGHLIGHT_COLOR = 0x6fffe0;
 
@@ -57,7 +57,13 @@ const SPRITES: Record<string, string> = {
   holo:
     "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230c111b%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2710%27%20width%3D%278%27%20height%3D%273%27%20fill%3D%27%231c2a3a%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%277%27%20width%3D%274%27%20height%3D%273%27%20fill%3D%27%2324425a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%274%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%276%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%237cffc4%27%2F%3E%3C%2Fsvg%3E",
   reactor:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230e1018%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%2710%27%20height%3D%278%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%276%27%20height%3D%274%27%20fill%3D%27%23ff6b6b%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%277%27%20width%3D%274%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3C%2Fsvg%3E"
+    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230e1018%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%2710%27%20height%3D%278%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%276%27%20height%3D%274%27%20fill%3D%27%23ff6b6b%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%277%27%20width%3D%274%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3C%2Fsvg%3E",
+  window:
+    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1022%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2712%27%20fill%3D%27%231f3f6b%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%2710%27%20height%3D%2710%27%20fill%3D%27%235fe3ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%276%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23c5f7ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%279%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23c5f7ff%27%2F%3E%3C%2Fsvg%3E",
+  server:
+    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%271%27%20width%3D%278%27%20height%3D%2714%27%20fill%3D%27%231a2a45%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2711%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3C%2Fsvg%3E",
+  beacon:
+    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E"
 };
 
 type ShipMapProps = {
@@ -80,31 +86,31 @@ const adjustColor = (color: number, delta: number) => {
 const getRoomColor = (roomId?: string) => {
   switch (roomId) {
     case "nav":
-      return 0x1b2a46;
+      return 0x243a5f;
     case "bridge":
-      return 0x1a3331;
+      return 0x264848;
     case "comms":
-      return 0x1a2a45;
+      return 0x233a60;
     case "obs":
-      return 0x1a3139;
+      return 0x223f4b;
     case "commons":
-      return 0x182538;
+      return 0x203553;
     case "lounge":
-      return 0x2a1f1a;
+      return 0x3a2b22;
     case "lab":
-      return 0x1b303c;
+      return 0x253d4e;
     case "engine":
-      return 0x2f1b1b;
+      return 0x3f2727;
     case "canteen":
-      return 0x2c2416;
+      return 0x3b3120;
     case "cargo":
-      return 0x2a1f16;
+      return 0x35291f;
     case "quarters":
-      return 0x251d2a;
+      return 0x3a2a44;
     case "med":
-      return 0x1a2b24;
+      return 0x264239;
     default:
-      return 0x070b16;
+      return 0x0f172a;
   }
 };
 
@@ -192,6 +198,9 @@ export default function ShipMap({
       }
       if (containerRef.current) {
         containerRef.current.innerHTML = "";
+        app.canvas.style.width = "100%";
+        app.canvas.style.height = "auto";
+        app.canvas.style.imageRendering = "pixelated";
         containerRef.current.appendChild(app.canvas);
       }
       initializedRef.current = true;
@@ -253,6 +262,8 @@ export default function ShipMap({
         bounds.height * TILE_SIZE + Math.max(0, bounds.height - 1) * TILE_GAP + PADDING * 2;
 
       app.renderer.resize(width, height);
+      app.canvas.style.width = "100%";
+      app.canvas.style.height = "auto";
       app.stage.hitArea = app.screen;
 
       const local = {
@@ -294,7 +305,7 @@ export default function ShipMap({
           const position = getTilePosition(x, y);
           const baseColor = getRoomColor(room?.id);
           const color = room
-            ? adjustColor(baseColor, (x + y) % 2 === 0 ? 4 : -2)
+            ? adjustColor(baseColor, (x + y) % 2 === 0 ? 10 : -6)
             : baseColor;
 
           const tile = new Graphics();
@@ -485,7 +496,7 @@ export default function ShipMap({
         sprite.tileScale.set(spriteScale, spriteScale);
         sprite.x = position.x;
         sprite.y = position.y;
-        sprite.alpha = 0.95;
+        sprite.alpha = 1;
         decorLayer.addChild(sprite);
       });
 

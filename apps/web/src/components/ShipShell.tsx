@@ -525,60 +525,77 @@ export default function ShipShell() {
 
   return (
     <main className="app-shell">
-      <aside className="panel">
-        <div className="panel-header">
-          <span className="panel-title">Ship status</span>
+      <header className="panel app-header">
+        <div className="brand-block">
+          <span className="brand-eyebrow">Sameship</span>
+          <h1 className="deck-title">{shipMap.name}</h1>
+          <p className="deck-meta">
+            {shipMap.rooms.length} rooms · {activeCrew.length} online
+          </p>
+        </div>
+        <div className="header-status">
+          <span className="badge">{presenceLabel}</span>
           <CallsignBadge />
+          <span className="badge">Room: {currentRoomName}</span>
         </div>
-        <div style={{ display: "grid", gap: 16 }}>
-          <div>
-            <div className="kicker">Current deck</div>
-            <h2 style={{ margin: "6px 0" }}>{shipMap.name}</h2>
-            <p style={{ margin: 0, color: "var(--muted)" }}>
-              {shipMap.rooms.length} rooms · {activeCrew.length} online
-            </p>
-          </div>
-          <div style={{ display: "grid", gap: 10 }}>
-            <Link className="button" href="/editor">
-              Edit ship map
-            </Link>
-            <Link className="button secondary" href="/admin">
-              Admin console
-            </Link>
-            <button className="button ghost" onClick={launchWidget}>
-              Launch desktop widget
-            </button>
-          </div>
-          <div style={{ display: "grid", gap: 10 }}>
-            <span className="kicker">Position</span>
-            <div className="tag">
-              Grid: {localPosition.x}, {localPosition.y}
-            </div>
-            <div className="tag">Room: {currentRoomName}</div>
-            {!hasMoved && <div className="tag">Use WASD / Arrow keys to move</div>}
-            {isNearDoor && <div className="tag">Press E to toggle nearby doors</div>}
-          </div>
+        <div className="header-actions">
+          <Link className="button primary" href="/editor">
+            Edit ship map
+          </Link>
+          <Link className="button secondary" href="/admin">
+            Admin console
+          </Link>
+          <button className="button ghost" onClick={launchWidget}>
+            Desktop widget
+          </button>
         </div>
-      </aside>
+      </header>
 
-      <section className="panel">
+      <section className="panel map-panel">
         <div className="panel-header">
           <span className="panel-title">Ship map</span>
-          <span className="badge">{presenceLabel}</span>
+          <span className="badge">{activeCrew.length} crew</span>
         </div>
-          <ShipMap
-            map={shipMap}
-            crew={activeCrew}
-            localId={guestId}
-            localRoomId={localRoomId}
-            localPosition={localPosition}
-            onTileSelect={handleTileSelect}
-            onDoorToggle={toggleDoorById}
-          />
+        <ShipMap
+          map={shipMap}
+          crew={activeCrew}
+          localId={guestId}
+          localRoomId={localRoomId}
+          localPosition={localPosition}
+          onTileSelect={handleTileSelect}
+          onDoorToggle={toggleDoorById}
+        />
       </section>
 
-      <aside className="panel" style={{ display: "grid", gap: 20 }}>
-        <div>
+      <section className="panel status-panel">
+        <div className="panel-header">
+          <span className="panel-title">Pilot console</span>
+        </div>
+        <div className="status-grid">
+          <div className="status-card">
+            <span className="kicker">Position</span>
+            <strong>
+              Grid {localPosition.x}, {localPosition.y}
+            </strong>
+            <span className="muted">Room {currentRoomName}</span>
+          </div>
+          <div className="status-card">
+            <span className="kicker">Movement</span>
+            <span className="muted">
+              {hasMoved ? "WASD active." : "Use WASD / Arrow keys to move."}
+            </span>
+          </div>
+          <div className="status-card">
+            <span className="kicker">Doors</span>
+            <span className="muted">
+              {isNearDoor ? "Press E to toggle nearby doors." : "No doors in reach."}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <aside className="side-panel">
+        <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Audio</span>
           </div>
@@ -589,7 +606,7 @@ export default function ShipShell() {
             localPosition={localPosition}
           />
         </div>
-        <div>
+        <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Hearing</span>
             <span className="badge">{audibleCrew.length} in range</span>
@@ -597,7 +614,7 @@ export default function ShipShell() {
           <p className="hearing-note">{hearingNote}</p>
           <HearingLists map={shipMap} audible={audibleCrew} />
         </div>
-        <div>
+        <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Crew roster</span>
             <span className="badge">{activeCrew.length} online</span>

@@ -33,7 +33,10 @@ export type DecorKind =
   | "terminal"
   | "locker"
   | "holo"
-  | "reactor";
+  | "reactor"
+  | "window"
+  | "server"
+  | "beacon";
 
 export type Decor = {
   id: string;
@@ -356,15 +359,20 @@ export const demoMap: ShipMap = {
     }
   ],
   decor: [
+    { id: "nav-window", kind: "window", x: 3, y: 1, w: 1, h: 1, walkable: true },
     { id: "nav-console", kind: "console", x: 4, y: 2, w: 2, h: 1, walkable: false },
     { id: "nav-chair", kind: "chair", x: 5, y: 3, w: 1, h: 1, walkable: true },
     { id: "nav-plant", kind: "plant", x: 3, y: 3, w: 1, h: 1, walkable: false },
+    { id: "bridge-window-1", kind: "window", x: 9, y: 1, w: 1, h: 1, walkable: true },
+    { id: "bridge-window-2", kind: "window", x: 11, y: 1, w: 1, h: 1, walkable: true },
     { id: "bridge-console", kind: "console", x: 8, y: 2, w: 3, h: 1, walkable: false },
     { id: "bridge-chair-1", kind: "chair", x: 8, y: 3, w: 1, h: 1, walkable: true },
     { id: "bridge-chair-2", kind: "chair", x: 11, y: 3, w: 1, h: 1, walkable: true },
+    { id: "comms-window", kind: "window", x: 14, y: 1, w: 1, h: 1, walkable: true },
     { id: "comms-console", kind: "console", x: 13, y: 2, w: 2, h: 1, walkable: false },
     { id: "comms-chair", kind: "chair", x: 14, y: 3, w: 1, h: 1, walkable: true },
     { id: "comms-terminal", kind: "terminal", x: 16, y: 2, w: 1, h: 1, walkable: false },
+    { id: "obs-window", kind: "window", x: 18, y: 1, w: 1, h: 1, walkable: true },
     { id: "obs-console", kind: "console", x: 18, y: 2, w: 2, h: 1, walkable: false },
     { id: "obs-plant", kind: "plant", x: 17, y: 3, w: 1, h: 1, walkable: false },
     { id: "quarters-bunk", kind: "sofa", x: 1, y: 5, w: 2, h: 1, walkable: false },
@@ -385,10 +393,12 @@ export const demoMap: ShipMap = {
     { id: "lab-terminal", kind: "terminal", x: 17, y: 8, w: 1, h: 1, walkable: false },
     { id: "lab-rack", kind: "rack", x: 18, y: 8, w: 2, h: 1, walkable: false },
     { id: "lab-console", kind: "console", x: 19, y: 9, w: 2, h: 1, walkable: false },
+    { id: "lab-server", kind: "server", x: 17, y: 9, w: 1, h: 1, walkable: false },
     { id: "medpod", kind: "medpod", x: 1, y: 8, w: 2, h: 1, walkable: false },
     { id: "engine-reactor", kind: "reactor", x: 4, y: 11, w: 2, h: 1, walkable: false },
     { id: "engine-rig", kind: "console", x: 2, y: 11, w: 2, h: 1, walkable: false },
     { id: "engine-crate", kind: "crate", x: 6, y: 11, w: 1, h: 1, walkable: false },
+    { id: "engine-beacon", kind: "beacon", x: 8, y: 11, w: 1, h: 1, walkable: true },
     { id: "canteen-table", kind: "desk", x: 10, y: 11, w: 2, h: 1, walkable: false },
     { id: "canteen-chair-1", kind: "chair", x: 9, y: 12, w: 1, h: 1, walkable: true },
     { id: "canteen-chair-2", kind: "chair", x: 12, y: 12, w: 1, h: 1, walkable: true },
