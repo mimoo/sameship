@@ -379,16 +379,14 @@ export const demoMap: ShipMap = {
 
 export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
   if (!data || !Array.isArray(data.rooms)) return demoMap;
-  const rawDoors = Array.isArray((data as ShipMap).doors)
-    ? (data as ShipMap).doors
-    : demoMap.doors;
+  const rawDoorList = Array.isArray((data as ShipMap).doors) ? (data as ShipMap).doors : null;
+  const rawDoors = rawDoorList && rawDoorList.length > 0 ? rawDoorList : demoMap.doors;
   const doors = rawDoors?.map((door) => ({
     ...door,
     open: Boolean(door.open)
   }));
-  const rawDecor = Array.isArray((data as ShipMap).decor)
-    ? (data as ShipMap).decor
-    : demoMap.decor;
+  const rawDecorList = Array.isArray((data as ShipMap).decor) ? (data as ShipMap).decor : null;
+  const rawDecor = rawDecorList && rawDecorList.length > 0 ? rawDecorList : demoMap.decor;
   const decor = rawDecor?.map((item) => ({
     ...item,
     walkable: Boolean(item.walkable)
@@ -414,6 +412,6 @@ export type CrewMember = {
 };
 
 export const demoCrew: CrewMember[] = [
-  { id: "npc-meeting", name: "Meeting Bot", status: "online", roomId: "bridge", x: 9, y: 2 },
+  { id: "npc-meeting", name: "Meeting Bot", status: "online", roomId: "bridge", x: 9, y: 3 },
   { id: "npc-commons", name: "Commons DJ", status: "online", roomId: "commons", x: 10, y: 8 }
 ];

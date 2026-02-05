@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: sameship
       POSTGRES_PASSWORD: sameship
     ports:
-      - "5555:5432"
+      - "3121:5432"
     volumes:
       - sameship_db:/var/lib/postgresql/data
   livekit:

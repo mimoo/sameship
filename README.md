@@ -13,7 +13,7 @@ Self-hosted virtual spaceship office for small teams.
 
 ## Demo checklist
 
-1. Open `http://localhost:3121` in two browsers (or one normal + one incognito).
+1. Open `http://localhost:3122` in two browsers (or one normal + one incognito).
 2. Pick different callsigns on each.
 3. Click different rooms on the map to move.
 4. Click **Join audio** on both clients and hear proximity changes as you nudge positions.
