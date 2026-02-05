@@ -263,6 +263,16 @@ export default function ShipMap({
       };
       const localRoom = map.rooms.find((room) => room.id === localRoomId);
       const highlightAllHands = localRoom?.type === "ALL_HANDS";
+      const nearDoorKeys = new Set(
+        (map.doors ?? [])
+          .filter(
+            (door) =>
+              localRoom &&
+              (door.roomId === localRoom.id || door.connectsTo === localRoom.id) &&
+              Math.abs(door.x - localPosition.x) + Math.abs(door.y - localPosition.y) <= 1
+          )
+          .map((door) => door.doorId ?? door.id)
+      );
 
       const inRangeIds = new Set(
         crew
@@ -432,11 +442,13 @@ export default function ShipMap({
           height = length;
         }
 
+        const key = door.doorId ?? door.id;
+        const isNear = nearDoorKeys.has(key);
         const glow = new Graphics();
         glow.rect(x - glowPad, y - glowPad, width + glowPad * 2, height + glowPad * 2);
         glow.fill({
           color: door.open ? DOOR_OPEN_GLOW : DOOR_CLOSED_GLOW,
-          alpha: door.open ? 0.25 : 0.18
+          alpha: door.open ? (isNear ? 0.45 : 0.25) : isNear ? 0.35 : 0.18
         });
         glow.eventMode = "none";
         doorLayer.addChild(glow);
@@ -445,10 +457,10 @@ export default function ShipMap({
         plate.rect(x, y, width, height);
         plate.fill({
           color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-          alpha: door.open ? 0.85 : 1
+          alpha: door.open ? (isNear ? 1 : 0.85) : 1
         });
         plate.stroke({
-          width: 2.5,
+          width: isNear ? 3.2 : 2.5,
           color: door.open ? 0x1f4e44 : 0x402214,
           alpha: 0.95
         });
@@ -478,14 +490,20 @@ export default function ShipMap({
           doorLayer.addChild(inner);
         }
         const indicator = new Graphics();
-        const indicatorSize = Math.max(2, Math.round(Math.min(width, height) * 0.28));
+        const indicatorSize = Math.max(
+          2,
+          Math.round(Math.min(width, height) * (isNear ? 0.4 : 0.28))
+        );
         indicator.rect(
           x + (width - indicatorSize) / 2,
           y + (height - indicatorSize) / 2,
           indicatorSize,
           indicatorSize
         );
-        indicator.fill({ color: door.open ? 0xffffff : 0x2f170d, alpha: door.open ? 0.5 : 0.7 });
+        indicator.fill({
+          color: door.open ? 0xffffff : 0x2f170d,
+          alpha: door.open ? (isNear ? 0.8 : 0.5) : isNear ? 0.85 : 0.7
+        });
         indicator.eventMode = "none";
         doorLayer.addChild(indicator);
 
@@ -509,7 +527,7 @@ export default function ShipMap({
         roomLight.roundRect(lightX, lightY, lightSize, lightSize, 2);
         roomLight.fill({
           color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-          alpha: 1
+          alpha: isNear ? 1 : 0.95
         });
         roomLight.stroke({ width: 1.2, color: 0x0b101e, alpha: 0.95 });
         roomLight.eventMode = "none";

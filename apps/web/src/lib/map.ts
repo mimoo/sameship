@@ -401,10 +401,35 @@ export const demoMap: ShipMap = {
 
 export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
   if (!data || !Array.isArray(data.rooms)) return demoMap;
+  const liveRooms = data.rooms;
+  const liveRoomIds = new Set(liveRooms.map((room) => room.id));
+  const demoToLive = new Map<string, string>();
+
+  demoMap.rooms.forEach((demoRoom) => {
+    const byName = liveRooms.find((room) => room.name === demoRoom.name);
+    const byBounds = liveRooms.find(
+      (room) =>
+        room.x === demoRoom.x &&
+        room.y === demoRoom.y &&
+        room.w === demoRoom.w &&
+        room.h === demoRoom.h
+    );
+    const match = byName ?? byBounds;
+    if (match) demoToLive.set(demoRoom.id, match.id);
+  });
+
+  const normalizeRoomId = (roomId: string | undefined) => {
+    if (!roomId) return roomId;
+    if (liveRoomIds.has(roomId)) return roomId;
+    return demoToLive.get(roomId) ?? roomId;
+  };
+
   const rawDoorList = Array.isArray((data as ShipMap).doors) ? (data as ShipMap).doors : null;
   const rawDoors = rawDoorList && rawDoorList.length > 0 ? rawDoorList : demoMap.doors;
   const doors = rawDoors?.map((door) => ({
     ...door,
+    roomId: normalizeRoomId(door.roomId),
+    connectsTo: normalizeRoomId(door.connectsTo),
     open: Boolean(door.open)
   }));
   const rawDecorList = Array.isArray((data as ShipMap).decor) ? (data as ShipMap).decor : null;
