@@ -7,7 +7,9 @@
     "start": "bun run src/index.ts"
   },
   "dependencies": {
+    "@elysiajs/cors": "latest",
+    "@sameship/shared": "workspace:*",
     "elysia": "latest",
-    "@elysiajs/cors": "latest"
+    "livekit-server-sdk": "^2.15.0"
   }
 }

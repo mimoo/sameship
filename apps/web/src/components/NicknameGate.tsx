@@ -18,12 +18,12 @@ export default function NicknameGate({ children }: { children: React.ReactNode }
 
   if (!ready) {
     return (
-      <main style={{ padding: "64px 8vw" }}>
-        <div className="panel" style={{ maxWidth: 560 }}>
+      <main className="flex min-h-screen items-center justify-center p-8">
+        <div className="panel w-full max-w-md">
           <div className="panel-header">
             <span className="panel-title">Booting</span>
           </div>
-          <p style={{ color: "var(--muted)" }}>Calibrating ship systems...</p>
+          <p className="text-sm text-[#b5c0e6]">Calibrating ship systems...</p>
         </div>
       </main>
     );
@@ -31,13 +31,13 @@ export default function NicknameGate({ children }: { children: React.ReactNode }
 
   if (!callsign) {
     return (
-      <main style={{ padding: "64px 8vw" }}>
-        <div className="panel" style={{ maxWidth: 640 }}>
+      <main className="flex min-h-screen items-center justify-center p-8">
+        <div className="panel w-full max-w-lg">
           <div className="panel-header">
             <span className="panel-title">Callsign required</span>
             <span className="badge">Guest mode</span>
           </div>
-          <p style={{ color: "var(--muted)" }}>
+          <p className="mt-0 mb-4 text-sm leading-relaxed text-[#b5c0e6]">
             Set a nickname to hop aboard. This keeps the crew list readable while
             we iterate on auth.
           </p>
@@ -53,19 +53,12 @@ export default function NicknameGate({ children }: { children: React.ReactNode }
               ensureGuestId();
               setCallsign(trimmed);
             }}
-            style={{ display: "grid", gap: 12 }}
+            className="grid gap-3"
           >
             <input
               name="callsign"
               placeholder="e.g. Nova, Drift, Echo"
-              style={{
-                padding: "12px 14px",
-                borderRadius: 12,
-                border: "1px solid rgba(82, 214, 255, 0.3)",
-                background: "rgba(5, 10, 24, 0.8)",
-                color: "var(--text)",
-                fontFamily: "var(--font-body)"
-              }}
+              className="rounded-xl border border-[#00d9ff]/30 bg-[#050a18]/80 px-3.5 py-3 font-[family-name:var(--font-body)] text-[#f6f8ff] placeholder-[#b5c0e6]/50 outline-none transition-colors focus:border-[#00d9ff]/60 focus:ring-1 focus:ring-[#00d9ff]/30"
             />
             <button className="button" type="submit">
               Board ship

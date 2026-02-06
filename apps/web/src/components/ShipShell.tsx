@@ -18,7 +18,7 @@ import {
 import { ensureGuestId, getCallsign } from "@/lib/guest";
 import AudioHud from "@/components/AudioHud";
 import CrewList from "@/components/CrewList";
-import ShipMap from "@/components/ShipMap";
+import ShipMapView from "@/components/ShipMap";
 import CallsignBadge from "@/components/CallsignBadge";
 import HearingLists from "@/components/HearingLists";
 
@@ -67,6 +67,11 @@ export default function ShipShell() {
   const socketRef = useRef<WebSocket | null>(null);
   const localRoomRef = useRef(localRoomId);
   const localPositionRef = useRef(localPosition);
+  const confirmedPosRef = useRef<{ x: number; y: number; roomId: string }>({
+    x: initialSpawn.x,
+    y: initialSpawn.y,
+    roomId: initialSpawn.roomId
+  });
   const npcAudioRef = useRef<{
     ctx: AudioContext;
     nodes: Map<string, { osc: OscillatorNode; gain: GainNode }>;
@@ -196,6 +201,7 @@ export default function ShipShell() {
     ws.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
+
         if (payload.type === "snapshot" && Array.isArray(payload.members)) {
           setCrew(
             payload.members.map((member: { userId: string; name: string; roomId: string; x: number; y: number }) => ({
@@ -207,8 +213,60 @@ export default function ShipShell() {
               y: member.y
             }))
           );
+          if (payload.map) {
+            setShipMap(mapFromApi(payload.map));
+          }
           return;
         }
+
+        if (payload.type === "member_joined" || payload.type === "member_moved") {
+          upsertCrew({
+            id: payload.userId,
+            name: payload.name ?? payload.userId,
+            status: "online",
+            roomId: payload.roomId,
+            x: payload.x,
+            y: payload.y
+          });
+          // Track server-confirmed position for our own user
+          if (payload.userId === guestId) {
+            confirmedPosRef.current = {
+              x: payload.x,
+              y: payload.y,
+              roomId: payload.roomId
+            };
+          }
+          return;
+        }
+
+        if (payload.type === "member_left") {
+          removeCrew(payload.userId);
+          return;
+        }
+
+        if (payload.type === "door_state") {
+          setShipMap((prev) => ({
+            ...prev,
+            doors: prev.doors?.map((door) =>
+              (door.doorId ?? door.id) === payload.doorId
+                ? { ...door, open: payload.open }
+                : door
+            )
+          }));
+          return;
+        }
+
+        // Error: snap position back to last server-confirmed position
+        if (payload.type === "error") {
+          console.warn("[sameship] server error:", payload.message);
+          const confirmed = confirmedPosRef.current;
+          setLocalPosition({ x: confirmed.x, y: confirmed.y });
+          setLocalRoomId(confirmed.roomId);
+          localPositionRef.current = { x: confirmed.x, y: confirmed.y };
+          localRoomRef.current = confirmed.roomId;
+          return;
+        }
+
         if (payload.type === "join" || payload.type === "move") {
           upsertCrew({
             id: payload.userId,
@@ -219,6 +277,7 @@ export default function ShipShell() {
             y: payload.y
           });
         }
+
         if (payload.type === "leave") {
           removeCrew(payload.userId);
         }
@@ -320,13 +379,20 @@ export default function ShipShell() {
 
   const toggleDoorById = useCallback((doorId: string) => {
     armNpcAudio();
-    setShipMap((prev) => ({
-      ...prev,
-      doors: prev.doors?.map((door) =>
-        (door.doorId ?? door.id) === doorId ? { ...door, open: !door.open } : door
-      )
-    }));
-  }, [armNpcAudio]);
+    if (
+      socketRef.current &&
+      socketRef.current.readyState === WebSocket.OPEN &&
+      guestId
+    ) {
+      socketRef.current.send(
+        JSON.stringify({
+          type: "door_toggle",
+          userId: guestId,
+          doorId
+        })
+      );
+    }
+  }, [armNpcAudio, guestId]);
 
   const toggleNearbyDoor = useCallback(() => {
     armNpcAudio();
@@ -502,12 +568,19 @@ export default function ShipShell() {
     };
   }, []);
 
+  const presenceColor =
+    presenceStatus === "connected"
+      ? "bg-[#00ffcc]"
+      : presenceStatus === "connecting"
+        ? "bg-[#fb923c] animate-pulse"
+        : "bg-[#ff6b6b]";
+
   const presenceLabel =
     presenceStatus === "connected"
       ? "Presence live"
       : presenceStatus === "connecting"
-        ? "Presence connecting"
-        : "Presence offline";
+        ? "Connecting"
+        : "Offline";
 
   const launchWidget = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -527,25 +600,30 @@ export default function ShipShell() {
     <main className="app-shell">
       <header className="panel app-header">
         <div className="brand-block">
-          <span className="brand-eyebrow">Sameship</span>
-          <h1 className="deck-title">{shipMap.name}</h1>
-          <p className="deck-meta">
-            {shipMap.rooms.length} rooms · {activeCrew.length} online
+          <span className="text-[0.6rem] uppercase tracking-[0.4em] text-[#b5c0e6]">Sameship</span>
+          <h1 className="deck-title font-[family-name:var(--font-display)]">{shipMap.name}</h1>
+          <p className="deck-meta m-0 text-sm text-[#b5c0e6]">
+            {shipMap.rooms.length} rooms &middot; {activeCrew.length} online
           </p>
         </div>
-        <div className="header-status">
-          <span className="badge">{presenceLabel}</span>
+        <div className="header-status flex items-center gap-2.5 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#0a0f1a]/80 px-2.5 py-1.5 text-[0.65rem] text-[#b5c0e6]">
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${presenceColor}`} />
+            {presenceLabel}
+          </span>
           <CallsignBadge />
-          <span className="badge">Room: {currentRoomName}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/20 bg-[#0a0f1a]/60 px-2.5 py-1.5 text-[0.65rem] text-[#b5c0e6]">
+            Room: {currentRoomName}
+          </span>
         </div>
-        <div className="header-actions">
-          <Link className="button primary" href="/editor">
+        <div className="header-actions flex gap-2 flex-wrap">
+          <Link className="button primary text-sm" href="/editor">
             Edit ship map
           </Link>
-          <Link className="button secondary" href="/admin">
+          <Link className="button secondary text-sm" href="/admin">
             Admin console
           </Link>
-          <button className="button ghost" onClick={launchWidget}>
+          <button className="button ghost text-sm" onClick={launchWidget}>
             Desktop widget
           </button>
         </div>
@@ -554,9 +632,11 @@ export default function ShipShell() {
       <section className="panel map-panel">
         <div className="panel-header">
           <span className="panel-title">Ship map</span>
-          <span className="badge">{activeCrew.length} crew</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+            {activeCrew.length} crew
+          </span>
         </div>
-        <ShipMap
+        <ShipMapView
           map={shipMap}
           crew={activeCrew}
           localId={guestId}
@@ -572,22 +652,22 @@ export default function ShipShell() {
           <span className="panel-title">Pilot console</span>
         </div>
         <div className="status-grid">
-          <div className="status-card">
-            <span className="kicker">Position</span>
-            <strong>
+          <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
+            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Position</span>
+            <strong className="mt-1 block text-sm text-[#f6f8ff]">
               Grid {localPosition.x}, {localPosition.y}
             </strong>
-            <span className="muted">Room {currentRoomName}</span>
+            <span className="text-xs text-[#b5c0e6]">Room {currentRoomName}</span>
           </div>
-          <div className="status-card">
-            <span className="kicker">Movement</span>
-            <span className="muted">
+          <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
+            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Movement</span>
+            <span className="mt-1 block text-xs text-[#b5c0e6]">
               {hasMoved ? "WASD active." : "Use WASD / Arrow keys to move."}
             </span>
           </div>
-          <div className="status-card">
-            <span className="kicker">Doors</span>
-            <span className="muted">
+          <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
+            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Doors</span>
+            <span className={`mt-1 block text-xs ${isNearDoor ? "text-[#00ffcc]" : "text-[#b5c0e6]"}`}>
               {isNearDoor ? "Press E to toggle nearby doors." : "No doors in reach."}
             </span>
           </div>
@@ -609,15 +689,19 @@ export default function ShipShell() {
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Hearing</span>
-            <span className="badge">{audibleCrew.length} in range</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+              {audibleCrew.length} in range
+            </span>
           </div>
-          <p className="hearing-note">{hearingNote}</p>
+          <p className="hearing-note mb-3 text-xs leading-relaxed text-[#b5c0e6]">{hearingNote}</p>
           <HearingLists map={shipMap} audible={audibleCrew} />
         </div>
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Crew roster</span>
-            <span className="badge">{activeCrew.length} online</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+              {activeCrew.length} online
+            </span>
           </div>
           <CrewList map={shipMap} crew={activeCrew} />
         </div>

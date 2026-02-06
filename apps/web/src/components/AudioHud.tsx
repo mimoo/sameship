@@ -165,7 +165,10 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           : 0;
 
       participant.audioTrackPublications.forEach((publication) => {
-        publication.audioTrack?.setVolume(volume);
+        const track = publication.audioTrack;
+        if (track && "setVolume" in track) {
+          (track as { setVolume: (v: number) => void }).setVolume(volume);
+        }
       });
     });
   };
@@ -242,6 +245,15 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
     applyVolumes();
   }, [crew, localMember, deafened]);
 
+  const statusColor =
+    status === "connected"
+      ? "bg-[#00ffcc]"
+      : status === "connecting"
+        ? "bg-[#fb923c] animate-pulse"
+        : status === "error"
+          ? "bg-[#ff6b6b]"
+          : "bg-[#b5c0e6]/40";
+
   const statusLabel =
     status === "connected"
       ? "Live"
@@ -252,68 +264,121 @@ export default function AudioHud({ map, crew, localRoomId, localPosition }: Audi
           : "Idle";
 
   return (
-    <div className="hud">
-      <div className="hud-row">
-        <div>
-          <div className="kicker">Status</div>
-          <strong>{map.rooms.find((room) => room.id === localRoomId)?.name ?? "Bridge"}</strong>
+    <div className="hud grid gap-3">
+      <div className="flex items-center justify-between">
+        <div className="grid gap-1">
+          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Room</span>
+          <span className="text-sm font-semibold text-[#f6f8ff]">
+            {map.rooms.find((room) => room.id === localRoomId)?.name ?? "Bridge"}
+          </span>
         </div>
-        <span className="badge">{statusLabel}</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#0a0f1a]/80 px-2.5 py-1 text-[0.65rem] text-[#b5c0e6]">
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusColor}`} />
+          {statusLabel}
+        </span>
       </div>
-      <div className="hud-row">
-        <span className="tag">Mic: {micEnabled ? "Open" : "Muted"}</span>
-        <span className="tag">{deafened ? "Deafened" : "Hearing"}</span>
+
+      <div className="flex gap-2">
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] ${
+          micEnabled
+            ? "border-[#00ffcc]/25 text-[#00ffcc]"
+            : "border-[#ff6b6b]/25 text-[#ff6b6b]"
+        }`}>
+          {micEnabled ? "Mic Open" : "Muted"}
+        </span>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] ${
+          deafened
+            ? "border-[#ff6b6b]/25 text-[#ff6b6b]"
+            : "border-[#00ffcc]/25 text-[#00ffcc]"
+        }`}>
+          {deafened ? "Deafened" : "Hearing"}
+        </span>
       </div>
-      <div className="hud-row">
+
+      <div className="flex gap-2">
         {status === "connected" ? (
-          <button className="button secondary" onClick={disconnectAudio}>
-            Leave audio
+          <button
+            className="flex-1 rounded-lg border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-xs font-medium text-[#ff6b6b] transition-colors hover:bg-[#ff6b6b]/20"
+            onClick={disconnectAudio}
+          >
+            Disconnect
           </button>
         ) : (
           <button
-            className="button secondary"
+            className="flex-1 rounded-lg border border-[#00d9ff]/30 bg-[#00d9ff]/10 px-3 py-2 text-xs font-medium text-[#00d9ff] transition-colors hover:bg-[#00d9ff]/20 disabled:opacity-40"
             onClick={openJoinModal}
             disabled={status === "connecting" || !callsign}
           >
-            Join audio
+            {status === "connecting" ? "Connecting..." : "Join Audio"}
           </button>
         )}
-        <button className="button" onClick={toggleMute}>
+        <button
+          className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+            micEnabled
+              ? "border-[#00d9ff]/20 bg-[#0e1628]/80 text-[#b5c0e6] hover:bg-[#0e1628]"
+              : "border-[#fb923c]/30 bg-[#fb923c]/10 text-[#fb923c] hover:bg-[#fb923c]/20"
+          }`}
+          onClick={toggleMute}
+        >
           {micEnabled ? "Mute" : "Unmute"}
         </button>
-        <button className="button ghost" onClick={toggleDeafen}>
+        <button
+          className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+            deafened
+              ? "border-[#fb923c]/30 bg-[#fb923c]/10 text-[#fb923c] hover:bg-[#fb923c]/20"
+              : "border-[#00d9ff]/15 bg-transparent text-[#b5c0e6] hover:bg-[#0e1628]/60"
+          }`}
+          onClick={toggleDeafen}
+        >
           {deafened ? "Undeafen" : "Deafen"}
         </button>
       </div>
+
       {joinModalOpen && typeof document !== "undefined"
         ? createPortal(
-            <div className="audio-gate" role="dialog" aria-modal="true">
-              <div className="audio-gate-card">
-                <div className="panel-header">
-                  <span className="panel-title">Join audio</span>
+            <div
+              className="fixed inset-0 z-[60] grid place-items-center bg-[#060a16]/85 p-6 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="w-full max-w-md rounded-2xl border border-[#00d9ff]/30 bg-[#10182e]/95 p-6 shadow-2xl shadow-[#040816]/60">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-[family-name:var(--font-display)] text-sm uppercase tracking-wider text-[#f6f8ff]">
+                    Establish Link
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/20 bg-[#00d9ff]/5 px-2.5 py-1 text-[0.6rem] text-[#b5c0e6]">
+                    Audio Channel
+                  </span>
                 </div>
-                <p className="muted">
+                <p className="mb-4 text-sm leading-relaxed text-[#b5c0e6]">
                   Choose your mic state before connecting to the room.
                 </p>
-                <div className="audio-gate-options">
-                  <label className="toggle-row">
+                <div className="mb-5 grid gap-3">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#00d9ff]/15 bg-[#0a0f1a]/60 px-4 py-3 transition-colors hover:border-[#00d9ff]/30">
                     <input
                       type="checkbox"
                       checked={pendingMicEnabled}
                       onChange={(event) => setPendingMicEnabled(event.target.checked)}
+                      className="h-4 w-4 accent-[#00d9ff]"
                     />
-                    <span>Mic on</span>
+                    <span className="text-sm font-medium text-[#f6f8ff]">Mic on</span>
                   </label>
-                  <span className="tag">
+                  <span className="rounded-full border border-[#00d9ff]/15 px-3 py-1.5 text-center text-xs text-[#b5c0e6]">
                     You will join {pendingMicEnabled ? "unmuted" : "muted"}.
                   </span>
                 </div>
-                <div className="audio-gate-actions">
-                  <button className="button ghost" onClick={() => setJoinModalOpen(false)}>
+                <div className="flex justify-end gap-3">
+                  <button
+                    className="rounded-lg border border-[#00d9ff]/15 bg-transparent px-4 py-2 text-sm text-[#b5c0e6] transition-colors hover:bg-[#0e1628]/60"
+                    onClick={() => setJoinModalOpen(false)}
+                  >
                     Cancel
                   </button>
-                  <button className="button secondary" onClick={confirmJoin}>
-                    Join audio
+                  <button
+                    className="rounded-lg border border-[#00d9ff]/40 bg-[#00d9ff]/15 px-4 py-2 text-sm font-medium text-[#00d9ff] transition-colors hover:bg-[#00d9ff]/25"
+                    onClick={confirmJoin}
+                  >
+                    Establish Link
                   </button>
                 </div>
               </div>

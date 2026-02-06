@@ -30,46 +30,63 @@ const features = [
 
 export default function HomePage() {
   return (
-    <main>
-      <section className="hero">
-        <div className="panel" style={{ display: "grid", gap: 24 }}>
-          <div className="panel-header">
-            <span className="badge">Sameship · Nebula Sprint</span>
-            <div style={{ display: "flex", gap: 12 }}>
-              <Link className="button secondary" href="/editor">
+    <main className="min-h-screen">
+      <section className="mx-auto max-w-6xl px-[8vw] pt-24 pb-16">
+        <div className="mb-16 grid gap-8">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#00d9ff]/30 bg-[#00d9ff]/10 px-4 py-1.5 text-xs font-medium tracking-wide text-[#f6f8ff]">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#00ffcc] animate-pulse" />
+              Sameship &middot; Nebula Sprint
+            </span>
+            <div className="flex gap-3">
+              <Link
+                className="button secondary text-sm"
+                href="/editor"
+              >
                 Map editor
               </Link>
-              <Link className="button" href="/app">
+              <Link
+                className="button text-sm"
+                href="/app"
+              >
                 Enter ship
               </Link>
             </div>
           </div>
-          <h1>
+
+          <h1 className="font-[family-name:var(--font-display)] text-[clamp(1.6rem,4vw,3.2rem)] leading-tight tracking-tight text-[#f6f8ff]">
             A self-hosted virtual office for small crews, built like a cozy space RPG.
           </h1>
-          <p>
+
+          <p className="max-w-2xl text-base leading-relaxed text-[#b5c0e6]">
             The ship is your office: roam the bridge, retreat to focus pods, or jump
             into all-hands when it is time to sync. Designed for ~20 teammates with
             audio-only presence, pixel-ish charm, and zero surveillance.
           </p>
+
           <CallsignEntry />
         </div>
 
-        <div className="hero-grid">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
-            <div className="card" key={feature.title}>
-              <h3>{feature.title}</h3>
-              <p>{feature.body}</p>
+            <div
+              key={feature.title}
+              className="group rounded-2xl border border-[#00d9ff]/15 bg-[#0a1022]/80 p-5 shadow-lg shadow-[#030818]/40 transition-colors hover:border-[#00d9ff]/30"
+            >
+              <h3 className="mb-2 text-sm font-semibold text-[#f6f8ff]">{feature.title}</h3>
+              <p className="text-sm leading-relaxed text-[#b5c0e6]">{feature.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="hero" style={{ paddingTop: 0 }}>
-        <div className="panel" style={{ display: "grid", gap: 16 }}>
+      <section className="mx-auto max-w-6xl px-[8vw] pb-16">
+        <div className="panel grid gap-4">
           <span className="kicker">Ship log</span>
-          <h2 style={{ margin: 0 }}>Planned next modules</h2>
-          <p>
+          <h2 className="m-0 font-[family-name:var(--font-display)] text-lg text-[#f6f8ff]">
+            Planned next modules
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-[#b5c0e6]">
             We will wire a self-hosted SFU (LiveKit or mediasoup), realtime presence
             sockets, and a drag-and-drop editor with save/publish flows. The visual
             direction is inspired by Octopath Traveler: soft pixels, warm gradients,
@@ -78,8 +95,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="footer">
-        Built for the ZKSecurity crew · Sameship is self-hosted by default.
+      <footer className="border-t border-[#00d9ff]/10 px-[8vw] py-8 text-sm text-[#b5c0e6]">
+        Built for the ZKSecurity crew &middot; Sameship is self-hosted by default.
       </footer>
     </main>
   );

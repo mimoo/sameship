@@ -1,32 +1,36 @@
 import type { Metadata } from "next";
-import { Press_Start_2P, Space_Grotesk } from "next/font/google";
+import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const displayFont = Press_Start_2P({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-display"
-});
-
-const bodyFont = Space_Grotesk({
+const displayFont = Orbitron({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-body"
+  variable: "--font-display",
+});
+
+const bodyFont = Inter({
+  subsets: ["latin"],
+  variable: "--font-body",
+});
+
+const monoFont = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
   title: "Sameship",
-  description: "A self-hosted virtual spaceship office for small teams."
+  description: "A self-hosted virtual spaceship office for small teams.",
 };
 
 export default function RootLayout({
-  children
+  children,
 }: {
   children: React.ReactNode;
 }) {
   return (
     <html lang="en">
-      <body className={`${displayFont.variable} ${bodyFont.variable}`}>
+      <body className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}>
         {children}
       </body>
     </html>

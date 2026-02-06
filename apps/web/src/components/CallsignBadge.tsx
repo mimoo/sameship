@@ -12,5 +12,10 @@ export default function CallsignBadge() {
 
   if (!callsign) return null;
 
-  return <span className="badge">Callsign: {callsign}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/30 bg-[#00d9ff]/10 px-3 py-1.5 text-xs font-medium text-[#f6f8ff]">
+      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#00ffcc]" />
+      {callsign}
+    </span>
+  );
 }

@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Application,
-  Assets,
   Container,
   Graphics,
   Rectangle,
   Text,
-  Texture,
-  TilingSprite
+  Texture
 } from "pixi.js";
 import {
   HEARING_RANGE,
@@ -20,51 +18,25 @@ import {
   getRoomAt,
   isAudible,
   type CrewMember,
-  type DoorTile,
   type ShipMap
 } from "@/lib/map";
-
-const TILE_SIZE = 40;
-const TILE_GAP = 1;
-const TILE_SPAN = TILE_SIZE + TILE_GAP;
-const PADDING = 14;
-const WALL_WIDTH = 3;
-const WALL_COLOR = 0x5b7fa1;
-const DOOR_COLOR = 0xff9e5c;
-const HIGHLIGHT_COLOR = 0x6fffe0;
-
-const SPRITES: Record<string, string> = {
-  console:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230c1224%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%274%27%20width%3D%2714%27%20height%3D%279%27%20fill%3D%27%231a2b45%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%275%27%20width%3D%2712%27%20height%3D%273%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%279%27%20width%3D%275%27%20height%3D%272%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%279%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3C%2Fsvg%3E",
-  desk:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%231a120c%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%275%27%20width%3D%2714%27%20height%3D%274%27%20fill%3D%27%237a4f2b%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%279%27%20width%3D%273%27%20height%3D%275%27%20fill%3D%27%235b3a1f%27%2F%3E%3Crect%20x%3D%2711%27%20y%3D%279%27%20width%3D%273%27%20height%3D%275%27%20fill%3D%27%235b3a1f%27%2F%3E%3C%2Fsvg%3E",
-  chair:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230e1418%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%274%27%20width%3D%276%27%20height%3D%273%27%20fill%3D%27%232a3a36%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%276%27%20height%3D%274%27%20fill%3D%27%231f2d2a%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2711%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%230a0f12%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%2711%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%230a0f12%27%2F%3E%3C%2Fsvg%3E",
-  rack:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%272%27%20width%3D%2710%27%20height%3D%2712%27%20fill%3D%27%2318263d%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%278%27%20height%3D%272%27%20fill%3D%27%233fb6ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%276%27%20width%3D%278%27%20height%3D%272%27%20fill%3D%27%232a3f5c%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%279%27%20width%3D%278%27%20height%3D%272%27%20fill%3D%27%232a3f5c%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2712%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%233fb6ff%27%2F%3E%3C%2Fsvg%3E",
-  medpod:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230f1614%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%274%27%20width%3D%2712%27%20height%3D%278%27%20fill%3D%27%23193129%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%2710%27%20height%3D%276%27%20fill%3D%27%232e5747%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%276%27%20width%3D%278%27%20height%3D%274%27%20fill%3D%27%237cffc4%27%2F%3E%3C%2Fsvg%3E",
-  crate:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%231a120c%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%2712%27%20height%3D%2710%27%20fill%3D%27%235c3a1c%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%2710%27%20height%3D%278%27%20fill%3D%27%237a4a24%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%232b1a0d%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%278%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%232b1a0d%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%274%27%20width%3D%271%27%20height%3D%277%27%20fill%3D%27%232b1a0d%27%2F%3E%3C%2Fsvg%3E",
-  sofa:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%231c140e%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%276%27%20width%3D%2712%27%20height%3D%275%27%20fill%3D%27%235a3a22%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%2710%27%20height%3D%272%27%20fill%3D%27%23724829%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2711%27%20width%3D%2710%27%20height%3D%272%27%20fill%3D%27%233b2416%27%2F%3E%3C%2Fsvg%3E",
-  plant:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230c111b%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2710%27%20width%3D%276%27%20height%3D%274%27%20fill%3D%27%234b2e1a%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%279%27%20width%3D%274%27%20height%3D%271%27%20fill%3D%27%236b3c1f%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%276%27%20width%3D%272%27%20height%3D%274%27%20fill%3D%27%233bd27d%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%272%27%20height%3D%273%27%20fill%3D%27%232c8f5a%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%277%27%20width%3D%272%27%20height%3D%273%27%20fill%3D%27%232c8f5a%27%2F%3E%3C%2Fsvg%3E",
-  terminal:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%272%27%20width%3D%278%27%20height%3D%2710%27%20fill%3D%27%2319263d%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%235fe3ff%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2710%27%20width%3D%276%27%20height%3D%271%27%20fill%3D%27%233b4e6b%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%272%27%20fill%3D%27%23111a2c%27%2F%3E%3C%2Fsvg%3E",
-  locker:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%272%27%20width%3D%2710%27%20height%3D%2712%27%20fill%3D%27%23273d5a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%278%27%20height%3D%272%27%20fill%3D%27%233fb6ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%277%27%20width%3D%278%27%20height%3D%272%27%20fill%3D%27%233fb6ff%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%275%27%20width%3D%272%27%20height%3D%271%27%20fill%3D%27%230b1220%27%2F%3E%3C%2Fsvg%3E",
-  holo:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230c111b%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2710%27%20width%3D%278%27%20height%3D%273%27%20fill%3D%27%231c2a3a%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%277%27%20width%3D%274%27%20height%3D%273%27%20fill%3D%27%2324425a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%274%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%276%27%20width%3D%278%27%20height%3D%271%27%20fill%3D%27%237cffc4%27%2F%3E%3C%2Fsvg%3E",
-  reactor:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230e1018%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%2710%27%20height%3D%278%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%276%27%20height%3D%274%27%20fill%3D%27%23ff6b6b%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%277%27%20width%3D%274%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3Crect%20x%3D%2713%27%20y%3D%278%27%20width%3D%271%27%20height%3D%272%27%20fill%3D%27%233b1f2f%27%2F%3E%3C%2Fsvg%3E",
-  window:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1022%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2712%27%20fill%3D%27%231f3f6b%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%2710%27%20height%3D%2710%27%20fill%3D%27%235fe3ff%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%279%27%20y%3D%276%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23c5f7ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%279%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23c5f7ff%27%2F%3E%3C%2Fsvg%3E",
-  server:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%271%27%20width%3D%278%27%20height%3D%2714%27%20fill%3D%27%231a2a45%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2711%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3C%2Fsvg%3E",
-  beacon:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E"
-};
+import {
+  TILE_SIZE,
+  TILE_GAP,
+  TILE_SPAN,
+  PADDING,
+  WALL_WIDTH,
+  HIGHLIGHT_COLOR,
+  DOOR_COLOR,
+  getTilePosition,
+  getDoorSide,
+  getMapPixelSize,
+  loadSpriteTextures,
+  renderFloors,
+  renderWalls,
+  renderDoors,
+  renderDecor
+} from "@/lib/pixi-map-renderer";
 
 type ShipMapProps = {
   map: ShipMap;
@@ -74,88 +46,6 @@ type ShipMapProps = {
   localPosition: { x: number; y: number };
   onTileSelect?: (x: number, y: number, roomId: string) => void;
   onDoorToggle?: (doorId: string) => void;
-};
-
-const adjustColor = (color: number, delta: number) => {
-  const r = Math.min(255, Math.max(0, ((color >> 16) & 0xff) + delta));
-  const g = Math.min(255, Math.max(0, ((color >> 8) & 0xff) + delta));
-  const b = Math.min(255, Math.max(0, (color & 0xff) + delta));
-  return (r << 16) | (g << 8) | b;
-};
-
-const getRoomColor = (roomId?: string) => {
-  switch (roomId) {
-    case "nav":
-      return 0x243a5f;
-    case "bridge":
-      return 0x264848;
-    case "comms":
-      return 0x233a60;
-    case "obs":
-      return 0x223f4b;
-    case "commons":
-      return 0x203553;
-    case "lounge":
-      return 0x3a2b22;
-    case "lab":
-      return 0x253d4e;
-    case "engine":
-      return 0x3f2727;
-    case "canteen":
-      return 0x3b3120;
-    case "cargo":
-      return 0x35291f;
-    case "quarters":
-      return 0x3a2a44;
-    case "med":
-      return 0x264239;
-    default:
-      return 0x0f172a;
-  }
-};
-
-const getDoorSide = (
-  map: ShipMap,
-  door: DoorTile
-): "top" | "right" | "bottom" | "left" | null => {
-  const room = getRoomAt(map, door.x, door.y);
-  if (!room) return null;
-  const top = getRoomAt(map, door.x, door.y - 1);
-  const right = getRoomAt(map, door.x + 1, door.y);
-  const bottom = getRoomAt(map, door.x, door.y + 1);
-  const left = getRoomAt(map, door.x - 1, door.y);
-  if (top?.id === door.connectsTo) return "top";
-  if (right?.id === door.connectsTo) return "right";
-  if (bottom?.id === door.connectsTo) return "bottom";
-  if (left?.id === door.connectsTo) return "left";
-  return null;
-};
-
-const getDoorOnEdge = (
-  map: ShipMap,
-  x: number,
-  y: number,
-  side: "top" | "right" | "bottom" | "left"
-) => {
-  const doorHere = getDoorAt(map, x, y);
-  if (doorHere) {
-    const sideHere = getDoorSide(map, doorHere);
-    if (sideHere === side) return doorHere;
-  }
-  const offset =
-    side === "top"
-      ? { x: 0, y: -1, opposite: "bottom" as const }
-      : side === "right"
-        ? { x: 1, y: 0, opposite: "left" as const }
-        : side === "bottom"
-          ? { x: 0, y: 1, opposite: "top" as const }
-          : { x: -1, y: 0, opposite: "right" as const };
-  const doorThere = getDoorAt(map, x + offset.x, y + offset.y);
-  if (doorThere) {
-    const sideThere = getDoorSide(map, doorThere);
-    if (sideThere === offset.opposite) return doorThere;
-  }
-  return null;
 };
 
 export default function ShipMap({
@@ -227,21 +117,9 @@ export default function ShipMap({
     const stage = app.stage;
     let cancelled = false;
 
-    const loadTextures = async () => {
-      if (texturesRef.current) return texturesRef.current;
-      const entries = await Promise.all(
-        Object.entries(SPRITES).map(async ([key, uri]) => {
-          const texture = (await Assets.load(uri)) as Texture;
-          return [key, texture] as const;
-        })
-      );
-      const result = Object.fromEntries(entries);
-      texturesRef.current = result;
-      return result;
-    };
-
     const renderMap = async () => {
-      const textures = await loadTextures();
+      const textures = texturesRef.current ?? (await loadSpriteTextures());
+      texturesRef.current = textures;
       if (cancelled) return;
 
       stage.removeChildren().forEach((child) => {
@@ -256,10 +134,7 @@ export default function ShipMap({
       const characterLayer = new Container();
       const labelLayer = new Container();
 
-      const width =
-        bounds.width * TILE_SIZE + Math.max(0, bounds.width - 1) * TILE_GAP + PADDING * 2;
-      const height =
-        bounds.height * TILE_SIZE + Math.max(0, bounds.height - 1) * TILE_GAP + PADDING * 2;
+      const { width, height } = getMapPixelSize(map);
 
       app.renderer.resize(width, height);
       app.canvas.style.width = "100%";
@@ -291,35 +166,27 @@ export default function ShipMap({
           .map((member) => member.id)
       );
 
-      const getTilePosition = (x: number, y: number) => ({
-        x: PADDING + (x - 1) * TILE_SPAN,
-        y: PADDING + (y - 1) * TILE_SPAN
-      });
+      // Use shared rendering for floors, walls, decor, doors
+      renderFloors(map, floorLayer, bounds);
 
+      // Add per-tile interactivity and hearing-range highlight on top of shared floors
       for (let y = 1; y <= bounds.height; y += 1) {
         for (let x = 1; x <= bounds.width; x += 1) {
           const room = getRoomAt(map, x, y);
           const decor = getDecorAt(map, x, y);
           const isBlocked = Boolean(decor && !decor.walkable);
-          const isChair = decor?.kind === "chair";
           const position = getTilePosition(x, y);
-          const baseColor = getRoomColor(room?.id);
-          const color = room
-            ? adjustColor(baseColor, (x + y) % 2 === 0 ? 10 : -6)
-            : baseColor;
-
-          const tile = new Graphics();
-          tile.rect(0, 0, TILE_SIZE, TILE_SIZE);
-          tile.fill({ color });
-          tile.x = position.x;
-          tile.y = position.y;
-          tile.alpha = room ? 1 : 0.6;
 
           if (room && !isBlocked) {
-            tile.eventMode = "static";
-            tile.cursor = "pointer";
+            const hitTile = new Graphics();
+            hitTile.rect(0, 0, TILE_SIZE, TILE_SIZE);
+            hitTile.fill({ color: 0x000000, alpha: 0.001 });
+            hitTile.x = position.x;
+            hitTile.y = position.y;
+            hitTile.eventMode = "static";
+            hitTile.cursor = "pointer";
             const door = getDoorAt(map, x, y);
-            tile.on("pointerdown", () => {
+            hitTile.on("pointerdown", () => {
               if (door) {
                 const key = door.doorId ?? door.id;
                 onDoorToggle?.(key);
@@ -327,13 +194,8 @@ export default function ShipMap({
               }
               onTileSelect?.(x, y, room.id);
             });
+            floorLayer.addChild(hitTile);
           }
-
-          if (isChair) {
-            tile.alpha = 0.85;
-          }
-
-          floorLayer.addChild(tile);
 
           if (room?.id === localRoomId) {
             const distance = getDistance({ x, y }, localPosition);
@@ -347,113 +209,47 @@ export default function ShipMap({
               highlightLayer.addChild(glow);
             }
           }
-
-          if (room) {
-            const neighbors = {
-              top: getRoomAt(map, x, y - 1),
-              right: getRoomAt(map, x + 1, y),
-              bottom: getRoomAt(map, x, y + 1),
-              left: getRoomAt(map, x - 1, y)
-            };
-
-            const edges: Array<["top" | "right" | "bottom" | "left", boolean]> = [
-              ["top", !neighbors.top || neighbors.top.id !== room.id],
-              ["right", !neighbors.right || neighbors.right.id !== room.id],
-              ["bottom", !neighbors.bottom || neighbors.bottom.id !== room.id],
-              ["left", !neighbors.left || neighbors.left.id !== room.id]
-            ];
-
-            edges.forEach(([side, needsWall]) => {
-              if (!needsWall) return;
-              const door = getDoorOnEdge(map, x, y, side);
-              const color = door ? (door.open ? HIGHLIGHT_COLOR : DOOR_COLOR) : WALL_COLOR;
-              const alpha = door && door.open ? 0.65 : 1;
-
-              const x1 = position.x;
-              const y1 = position.y;
-              const x2 = position.x + TILE_SIZE;
-              const y2 = position.y + TILE_SIZE;
-
-              const drawSegment = (
-                sx: number,
-                sy: number,
-                ex: number,
-                ey: number,
-                width = WALL_WIDTH
-              ) => {
-                wallLayer.moveTo(sx, sy).lineTo(ex, ey);
-                wallLayer.stroke({ width, color, alpha });
-              };
-
-              if (door?.open) {
-                const gap = TILE_SIZE * 0.38;
-                const doorWidth = Math.max(WALL_WIDTH + 1, 4);
-                if (side === "top" || side === "bottom") {
-                  const y = side === "top" ? y1 : y2;
-                  const mid = (x1 + x2) / 2;
-                  drawSegment(x1, y, mid - gap / 2, y, doorWidth);
-                  drawSegment(mid + gap / 2, y, x2, y, doorWidth);
-                  return;
-                }
-                const x = side === "left" ? x1 : x2;
-                const mid = (y1 + y2) / 2;
-                drawSegment(x, y1, x, mid - gap / 2, doorWidth);
-                drawSegment(x, mid + gap / 2, x, y2, doorWidth);
-                return;
-              }
-
-              if (side === "top") {
-                drawSegment(x1, y1, x2, y1, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
-              }
-              if (side === "right") {
-                drawSegment(x2, y1, x2, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
-              }
-              if (side === "bottom") {
-                drawSegment(x1, y2, x2, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
-              }
-              if (side === "left") {
-                drawSegment(x1, y1, x1, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
-              }
-            });
-          }
         }
       }
 
+      renderDecor(map, decorLayer, textures);
+      renderWalls(map, wallLayer, bounds);
+
+      // Door rendering: use shared door lights + add game-specific hitboxes and near-door indicators
       (map.doors ?? []).forEach((door) => {
         const side = getDoorSide(map, door);
         if (!side) return;
         const position = getTilePosition(door.x, door.y);
         const thickness = WALL_WIDTH;
         const length = Math.round(TILE_SIZE * 0.9);
-        let x = position.x;
-        let y = position.y;
-        let width = length;
-        let height = thickness;
+        let hx = position.x;
+        let hy = position.y;
+        let hw = length;
+        let hh = thickness;
 
         if (side === "top") {
-          x = position.x + (TILE_SIZE - length) / 2;
-          y = position.y - thickness / 2;
+          hx = position.x + (TILE_SIZE - length) / 2;
+          hy = position.y - thickness / 2;
         }
         if (side === "bottom") {
-          x = position.x + (TILE_SIZE - length) / 2;
-          y = position.y + TILE_SIZE - thickness / 2;
+          hx = position.x + (TILE_SIZE - length) / 2;
+          hy = position.y + TILE_SIZE - thickness / 2;
         }
         if (side === "left") {
-          x = position.x - thickness / 2;
-          y = position.y + (TILE_SIZE - length) / 2;
-          width = thickness;
-          height = length;
+          hx = position.x - thickness / 2;
+          hy = position.y + (TILE_SIZE - length) / 2;
+          hw = thickness;
+          hh = length;
         }
         if (side === "right") {
-          x = position.x + TILE_SIZE - thickness / 2;
-          y = position.y + (TILE_SIZE - length) / 2;
-          width = thickness;
-          height = length;
+          hx = position.x + TILE_SIZE - thickness / 2;
+          hy = position.y + (TILE_SIZE - length) / 2;
+          hw = thickness;
+          hh = length;
         }
 
         const key = door.doorId ?? door.id;
         const isNear = nearDoorKeys.has(key);
-        const roomLight = new Graphics();
         const lightSize = Math.max(8, Math.round(TILE_SIZE * 0.26));
         let lightX = position.x + TILE_SIZE / 2 - lightSize / 2;
         let lightY = position.y + TILE_SIZE / 2 - lightSize / 2;
@@ -461,6 +257,8 @@ export default function ShipMap({
         if (side === "bottom") lightY = position.y + TILE_SIZE - lightSize - 2;
         if (side === "left") lightX = position.x + 2;
         if (side === "right") lightX = position.x + TILE_SIZE - lightSize - 2;
+
+        const roomLight = new Graphics();
         roomLight.roundRect(lightX, lightY, lightSize, lightSize, 2);
         roomLight.fill({
           color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
@@ -471,7 +269,7 @@ export default function ShipMap({
         doorLayer.addChild(roomLight);
 
         const hitbox = new Graphics();
-        hitbox.hitArea = new Rectangle(x, y, width, height);
+        hitbox.hitArea = new Rectangle(hx, hy, hw, hh);
         hitbox.eventMode = "static";
         hitbox.cursor = "pointer";
         hitbox.on("pointerdown", () => {
@@ -480,26 +278,20 @@ export default function ShipMap({
         doorLayer.addChild(hitbox);
       });
 
-      (map.decor ?? []).forEach((item) => {
-        const texture = textures[item.kind];
-        if (!texture) return;
-        const position = getTilePosition(item.x, item.y);
-        const width = item.w * TILE_SIZE + Math.max(0, item.w - 1) * TILE_GAP;
-        const height = item.h * TILE_SIZE + Math.max(0, item.h - 1) * TILE_GAP;
+      // Hearing range circle overlay
+      {
+        const rangePixels = (HEARING_RANGE + 0.5) * TILE_SPAN;
+        const localPos = getTilePosition(localPosition.x, localPosition.y);
+        const cx = localPos.x + TILE_SIZE / 2;
+        const cy = localPos.y + TILE_SIZE / 2;
+        const rangeCircle = new Graphics();
+        rangeCircle.circle(cx, cy, rangePixels);
+        rangeCircle.fill({ color: HIGHLIGHT_COLOR, alpha: 0.04 });
+        rangeCircle.stroke({ width: 1.5, color: HIGHLIGHT_COLOR, alpha: 0.25 });
+        highlightLayer.addChild(rangeCircle);
+      }
 
-        const sprite = new TilingSprite({
-          texture,
-          width,
-          height
-        });
-        const spriteScale = TILE_SIZE / 16;
-        sprite.tileScale.set(spriteScale, spriteScale);
-        sprite.x = position.x;
-        sprite.y = position.y;
-        sprite.alpha = 1;
-        decorLayer.addChild(sprite);
-      });
-
+      // Crew rendering (game-specific)
       const orderedCrew = [...crew].sort((a, b) => {
         if (a.id === localId) return 1;
         if (b.id === localId) return -1;
@@ -510,54 +302,99 @@ export default function ShipMap({
         const position = getTilePosition(member.x, member.y);
         const centerX = position.x + TILE_SIZE / 2;
         const centerY = position.y + TILE_SIZE / 2;
-        const size = 12;
         const isSelf = member.id === localId;
-        const fill = isSelf ? 0xffb86b : 0x7cffc4;
-        const border = inRangeIds.has(member.id) ? 0x7cffc4 : 0xffffff;
+        const isInRange = inRangeIds.has(member.id);
+        const fill = isSelf ? 0xffb86b : isInRange ? 0x7cffc4 : 0x5b8fa8;
+        const border = isSelf ? 0xffd28a : isInRange ? 0x7cffc4 : 0x8faabb;
         const decorAt = getDecorAt(map, member.x, member.y);
         const isSitting = decorAt?.kind === "chair";
-        const width = isSitting ? size * 1.2 : size;
-        const height = isSitting ? size * 0.48 : size;
-        const yOffset = isSitting ? size * 0.35 : 0;
-        const radius = isSitting ? 2 : 3;
+
+        // Glow ring for in-range or self members
+        if (isInRange || isSelf) {
+          const glowRing = new Graphics();
+          glowRing.circle(centerX, centerY + (isSitting ? 3 : 0), 12);
+          glowRing.fill({ color: fill, alpha: 0.12 });
+          glowRing.stroke({ width: 1, color: fill, alpha: 0.25 });
+          characterLayer.addChild(glowRing);
+        }
 
         if (isSitting) {
           const backrest = new Graphics();
-          backrest.roundRect(
-            centerX - width / 2,
-            centerY - height / 2 - 4,
-            width,
-            3,
-            2
-          );
+          backrest.roundRect(centerX - 7, centerY - 2, 14, 3, 2);
           backrest.fill({ color: fill, alpha: 0.35 });
           characterLayer.addChild(backrest);
-        }
 
-        const dot = new Graphics();
-        dot.roundRect(
-          centerX - width / 2,
-          centerY - height / 2 + yOffset,
-          width,
-          height,
-          radius
-        );
-        dot.fill({ color: fill, alpha: 0.9 });
-        dot.stroke({ width: 2, color: border, alpha: 0.7 });
-        characterLayer.addChild(dot);
+          const seat = new Graphics();
+          seat.roundRect(centerX - 7, centerY + 1, 14, 6, 2);
+          seat.fill({ color: fill, alpha: 0.85 });
+          seat.stroke({ width: 1.5, color: border, alpha: 0.7 });
+          characterLayer.addChild(seat);
+        } else {
+          // Hexagonal-style avatar: draw a 6-sided polygon
+          const hexRadius = 7;
+          const hex = new Graphics();
+          const points: number[] = [];
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            points.push(
+              centerX + hexRadius * Math.cos(angle),
+              centerY + hexRadius * Math.sin(angle)
+            );
+          }
+          hex.poly(points);
+          hex.fill({ color: fill, alpha: 0.9 });
+          hex.stroke({ width: 1.5, color: border, alpha: 0.8 });
+          characterLayer.addChild(hex);
+
+          // Inner highlight
+          const innerHex = new Graphics();
+          const innerRadius = 3.5;
+          const innerPoints: number[] = [];
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            innerPoints.push(
+              centerX + innerRadius * Math.cos(angle),
+              centerY + innerRadius * Math.sin(angle)
+            );
+          }
+          innerHex.poly(innerPoints);
+          innerHex.fill({ color: 0xffffff, alpha: 0.25 });
+          characterLayer.addChild(innerHex);
+        }
 
         const label = new Text({
           text: member.name,
           style: {
             fontFamily: '"Press Start 2P", system-ui',
             fontSize: 6,
-            fill: 0xa0accf
+            fill: isSelf ? 0xffd28a : isInRange ? 0x7cffc4 : 0xa0accf
           }
         });
         label.x = centerX - label.width / 2;
         label.y = position.y + TILE_SIZE + 4;
-        label.alpha = 0.8;
+        label.alpha = 0.85;
         labelLayer.addChild(label);
+      });
+
+      // Room name labels (Orbitron-style)
+      const roomLabelLayer = new Container();
+      map.rooms.forEach((room) => {
+        const cx = room.x + room.w / 2;
+        const cy = room.y + room.h / 2;
+        const pos = getTilePosition(Math.round(cx), Math.round(cy));
+        const rl = new Text({
+          text: room.name.toUpperCase(),
+          style: {
+            fontFamily: '"Orbitron", "Press Start 2P", system-ui',
+            fontSize: 7,
+            fill: 0x5b7fa1,
+            letterSpacing: 1.5
+          }
+        });
+        rl.x = pos.x + TILE_SIZE / 2 - rl.width / 2;
+        rl.y = pos.y + TILE_SIZE / 2 - rl.height / 2;
+        rl.alpha = 0.35;
+        roomLabelLayer.addChild(rl);
       });
 
       stage.addChild(
@@ -565,6 +402,7 @@ export default function ShipMap({
         highlightLayer,
         decorLayer,
         wallLayer,
+        roomLabelLayer,
         doorLayer,
         characterLayer,
         labelLayer

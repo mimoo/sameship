@@ -1,154 +1,28 @@
-export type RoomType = "OPEN" | "PRIVATE" | "ALL_HANDS";
+export type {
+  RoomType,
+  Room,
+  DoorTile,
+  DecorKind,
+  Decor,
+  ShipMap,
+  CrewMember
+} from "@sameship/shared";
 
-export type Room = {
-  id: string;
-  name: string;
-  type: RoomType;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  doorClosed?: boolean;
-};
+export {
+  getMapBounds,
+  getRoomAt,
+  getDoorAt,
+  getDecorAt,
+  isWalkableTile,
+  getSpawnPosition,
+  canTraverseDoor,
+  HEARING_RANGE,
+  getDistance,
+  getHearingVolume,
+  isAudible
+} from "@sameship/shared";
 
-export type DoorTile = {
-  id: string;
-  doorId?: string;
-  x: number;
-  y: number;
-  roomId: string;
-  connectsTo: string;
-  open: boolean;
-};
-
-export type DecorKind =
-  | "desk"
-  | "console"
-  | "chair"
-  | "rack"
-  | "medpod"
-  | "crate"
-  | "sofa"
-  | "plant"
-  | "terminal"
-  | "locker"
-  | "holo"
-  | "reactor"
-  | "window"
-  | "server"
-  | "beacon";
-
-export type Decor = {
-  id: string;
-  kind: DecorKind;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  walkable: boolean;
-};
-
-export type ShipMap = {
-  id: string;
-  name: string;
-  rooms: Room[];
-  doors?: DoorTile[];
-  decor?: Decor[];
-};
-
-export const getMapBounds = (map: ShipMap) => {
-  let width = 0;
-  let height = 0;
-  map.rooms.forEach((room) => {
-    width = Math.max(width, room.x + room.w - 1);
-    height = Math.max(height, room.y + room.h - 1);
-  });
-  return { width: Math.max(width, 1), height: Math.max(height, 1) };
-};
-
-export const getRoomAt = (map: ShipMap, x: number, y: number) =>
-  map.rooms.find(
-    (room) => x >= room.x && x < room.x + room.w && y >= room.y && y < room.y + room.h
-  );
-
-export const getDoorAt = (map: ShipMap, x: number, y: number) =>
-  map.doors?.find((door) => door.x === x && door.y === y);
-
-export const getDecorAt = (map: ShipMap, x: number, y: number) =>
-  map.decor?.find(
-    (item) => x >= item.x && x < item.x + item.w && y >= item.y && y < item.y + item.h
-  );
-
-export const isWalkableTile = (map: ShipMap, x: number, y: number) => {
-  const decor = getDecorAt(map, x, y);
-  if (decor && !decor.walkable) return false;
-  return true;
-};
-
-export const getSpawnPosition = (map: ShipMap, roomId?: string) => {
-  const room = roomId ? map.rooms.find((candidate) => candidate.id === roomId) : map.rooms[0];
-  if (!room) return { roomId: "", x: 1, y: 1 };
-  for (let y = room.y; y < room.y + room.h; y += 1) {
-    for (let x = room.x; x < room.x + room.w; x += 1) {
-      if (isWalkableTile(map, x, y)) {
-        return { roomId: room.id, x, y };
-      }
-    }
-  }
-  return { roomId: room.id, x: room.x, y: room.y };
-};
-export const canTraverseDoor = (
-  map: ShipMap,
-  fromRoom: Room | undefined,
-  toRoom: Room | undefined,
-  fromPos: { x: number; y: number },
-  toPos: { x: number; y: number }
-) => {
-  if (!fromRoom || !toRoom) return false;
-  if (fromRoom.id === toRoom.id) return true;
-  const doors = map.doors ?? [];
-  return doors.some(
-    (door) =>
-      door.open &&
-      ((door.roomId === fromRoom.id &&
-        door.connectsTo === toRoom.id &&
-        door.x === fromPos.x &&
-        door.y === fromPos.y) ||
-        (door.roomId === toRoom.id &&
-          door.connectsTo === fromRoom.id &&
-          door.x === toPos.x &&
-          door.y === toPos.y))
-  );
-};
-
-export const HEARING_RANGE = 2;
-
-export const getDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.hypot(a.x - b.x, a.y - b.y);
-
-export const getHearingVolume = (
-  map: ShipMap,
-  local: { roomId: string; x: number; y: number },
-  remote: { roomId: string; x: number; y: number }
-) => {
-  const localRoom = map.rooms.find((room) => room.id === local.roomId);
-  const remoteRoom = map.rooms.find((room) => room.id === remote.roomId);
-
-  if (!localRoom || !remoteRoom) return 0;
-
-  if (local.roomId !== remote.roomId) return 0;
-  if (localRoom.type === "ALL_HANDS") return 1;
-
-  const distance = getDistance(local, remote);
-  if (distance > HEARING_RANGE) return 0;
-  return Math.max(0.2, 1 - distance / (HEARING_RANGE + 1));
-};
-
-export const isAudible = (
-  map: ShipMap,
-  local: { roomId: string; x: number; y: number },
-  remote: { roomId: string; x: number; y: number }
-) => getHearingVolume(map, local, remote) > 0;
+import type { ShipMap } from "@sameship/shared";
 
 export const demoMap: ShipMap = {
   id: "sameship-alpha",
@@ -168,195 +42,27 @@ export const demoMap: ShipMap = {
     { id: "cargo", name: "Cargo", type: "OPEN", x: 16, y: 10, w: 5, h: 3, doorClosed: false }
   ],
   doors: [
-    {
-      id: "door-nav-1",
-      doorId: "door-nav",
-      x: 4,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "nav",
-      open: true
-    },
-    {
-      id: "door-nav-2",
-      doorId: "door-nav",
-      x: 5,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "nav",
-      open: true
-    },
-    {
-      id: "door-bridge-1",
-      doorId: "door-bridge",
-      x: 9,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "bridge",
-      open: true
-    },
-    {
-      id: "door-bridge-2",
-      doorId: "door-bridge",
-      x: 10,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "bridge",
-      open: true
-    },
-    {
-      id: "door-comms-1",
-      doorId: "door-comms",
-      x: 13,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "comms",
-      open: true
-    },
-    {
-      id: "door-comms-2",
-      doorId: "door-comms",
-      x: 14,
-      y: 4,
-      roomId: "commons",
-      connectsTo: "comms",
-      open: true
-    },
-    {
-      id: "door-obs-1",
-      doorId: "door-obs",
-      x: 18,
-      y: 4,
-      roomId: "lounge",
-      connectsTo: "obs",
-      open: true
-    },
-    {
-      id: "door-obs-2",
-      doorId: "door-obs",
-      x: 19,
-      y: 4,
-      roomId: "lounge",
-      connectsTo: "obs",
-      open: true
-    },
-    {
-      id: "door-quarters-1",
-      doorId: "door-quarters",
-      x: 3,
-      y: 5,
-      roomId: "commons",
-      connectsTo: "quarters",
-      open: false
-    },
-    {
-      id: "door-quarters-2",
-      doorId: "door-quarters",
-      x: 3,
-      y: 6,
-      roomId: "commons",
-      connectsTo: "quarters",
-      open: false
-    },
-    {
-      id: "door-med-1",
-      doorId: "door-med",
-      x: 3,
-      y: 8,
-      roomId: "commons",
-      connectsTo: "med",
-      open: false
-    },
-    {
-      id: "door-med-2",
-      doorId: "door-med",
-      x: 3,
-      y: 9,
-      roomId: "commons",
-      connectsTo: "med",
-      open: false
-    },
-    {
-      id: "door-lounge-1",
-      doorId: "door-lounge",
-      x: 17,
-      y: 5,
-      roomId: "lounge",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-lounge-2",
-      doorId: "door-lounge",
-      x: 17,
-      y: 6,
-      roomId: "lounge",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-lab-1",
-      doorId: "door-lab",
-      x: 17,
-      y: 8,
-      roomId: "lab",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-lab-2",
-      doorId: "door-lab",
-      x: 17,
-      y: 9,
-      roomId: "lab",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-engine-1",
-      doorId: "door-engine",
-      x: 5,
-      y: 10,
-      roomId: "engine",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-engine-2",
-      doorId: "door-engine",
-      x: 6,
-      y: 10,
-      roomId: "engine",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-canteen-1",
-      doorId: "door-canteen",
-      x: 11,
-      y: 10,
-      roomId: "canteen",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-canteen-2",
-      doorId: "door-canteen",
-      x: 12,
-      y: 10,
-      roomId: "canteen",
-      connectsTo: "commons",
-      open: true
-    },
-    {
-      id: "door-cargo",
-      doorId: "door-cargo",
-      x: 16,
-      y: 10,
-      roomId: "cargo",
-      connectsTo: "commons",
-      open: true
-    }
+    { id: "door-nav-1", doorId: "door-nav", x: 4, y: 4, roomId: "commons", connectsTo: "nav", open: true },
+    { id: "door-nav-2", doorId: "door-nav", x: 5, y: 4, roomId: "commons", connectsTo: "nav", open: true },
+    { id: "door-bridge-1", doorId: "door-bridge", x: 9, y: 4, roomId: "commons", connectsTo: "bridge", open: true },
+    { id: "door-bridge-2", doorId: "door-bridge", x: 10, y: 4, roomId: "commons", connectsTo: "bridge", open: true },
+    { id: "door-comms-1", doorId: "door-comms", x: 13, y: 4, roomId: "commons", connectsTo: "comms", open: true },
+    { id: "door-comms-2", doorId: "door-comms", x: 14, y: 4, roomId: "commons", connectsTo: "comms", open: true },
+    { id: "door-obs-1", doorId: "door-obs", x: 18, y: 4, roomId: "lounge", connectsTo: "obs", open: true },
+    { id: "door-obs-2", doorId: "door-obs", x: 19, y: 4, roomId: "lounge", connectsTo: "obs", open: true },
+    { id: "door-quarters-1", doorId: "door-quarters", x: 3, y: 5, roomId: "commons", connectsTo: "quarters", open: false },
+    { id: "door-quarters-2", doorId: "door-quarters", x: 3, y: 6, roomId: "commons", connectsTo: "quarters", open: false },
+    { id: "door-med-1", doorId: "door-med", x: 3, y: 8, roomId: "commons", connectsTo: "med", open: false },
+    { id: "door-med-2", doorId: "door-med", x: 3, y: 9, roomId: "commons", connectsTo: "med", open: false },
+    { id: "door-lounge-1", doorId: "door-lounge", x: 17, y: 5, roomId: "lounge", connectsTo: "commons", open: true },
+    { id: "door-lounge-2", doorId: "door-lounge", x: 17, y: 6, roomId: "lounge", connectsTo: "commons", open: true },
+    { id: "door-lab-1", doorId: "door-lab", x: 17, y: 8, roomId: "lab", connectsTo: "commons", open: true },
+    { id: "door-lab-2", doorId: "door-lab", x: 17, y: 9, roomId: "lab", connectsTo: "commons", open: true },
+    { id: "door-engine-1", doorId: "door-engine", x: 5, y: 10, roomId: "engine", connectsTo: "commons", open: true },
+    { id: "door-engine-2", doorId: "door-engine", x: 6, y: 10, roomId: "engine", connectsTo: "commons", open: true },
+    { id: "door-canteen-1", doorId: "door-canteen", x: 11, y: 10, roomId: "canteen", connectsTo: "commons", open: true },
+    { id: "door-canteen-2", doorId: "door-canteen", x: 12, y: 10, roomId: "canteen", connectsTo: "commons", open: true },
+    { id: "door-cargo", doorId: "door-cargo", x: 16, y: 10, roomId: "cargo", connectsTo: "commons", open: true }
   ],
   decor: [
     { id: "nav-window", kind: "window", x: 3, y: 1, w: 1, h: 1, walkable: true },
@@ -409,6 +115,13 @@ export const demoMap: ShipMap = {
   ]
 };
 
+export type { CrewMember as CrewMemberType } from "@sameship/shared";
+
+export const demoCrew: import("@sameship/shared").CrewMember[] = [
+  { id: "npc-meeting", name: "Meeting Bot", status: "online", roomId: "bridge", x: 9, y: 3 },
+  { id: "npc-commons", name: "Commons DJ", status: "online", roomId: "commons", x: 10, y: 8 }
+];
+
 export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
   if (!data || !Array.isArray(data.rooms)) return demoMap;
   const liveRooms = data.rooms;
@@ -428,8 +141,8 @@ export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
     if (match) demoToLive.set(demoRoom.id, match.id);
   });
 
-  const normalizeRoomId = (roomId: string | undefined) => {
-    if (!roomId) return roomId;
+  const normalizeRoomId = (roomId: string | undefined): string => {
+    if (!roomId) return "";
     if (liveRoomIds.has(roomId)) return roomId;
     return demoToLive.get(roomId) ?? roomId;
   };
@@ -458,17 +171,3 @@ export const mapFromApi = (data: ShipMap | null | undefined): ShipMap => {
     decor
   };
 };
-
-export type CrewMember = {
-  id: string;
-  name: string;
-  status: "online" | "away" | "offline";
-  roomId: string;
-  x: number;
-  y: number;
-};
-
-export const demoCrew: CrewMember[] = [
-  { id: "npc-meeting", name: "Meeting Bot", status: "online", roomId: "bridge", x: 9, y: 3 },
-  { id: "npc-commons", name: "Commons DJ", status: "online", roomId: "commons", x: 10, y: 8 }
-];

@@ -12,6 +12,7 @@
     "db:push": "prisma db push"
   },
   "dependencies": {
+    "@sameship/shared": "workspace:*",
     "@auth/prisma-adapter": "latest",
     "@prisma/client": "6.8.1",
     "livekit-client": "latest",
@@ -23,11 +24,15 @@
     "react-dom": "latest"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "latest",
     "@types/react": "latest",
+    "@types/react-dom": "^19.2.3",
     "eslint": "latest",
     "eslint-config-next": "latest",
+    "postcss": "^8.5.6",
     "prisma": "6.8.1",
+    "tailwindcss": "^4.1.18",
     "typescript": "latest"
   }
 }

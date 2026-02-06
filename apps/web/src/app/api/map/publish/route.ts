@@ -1,7 +1,13 @@
 import { prisma } from "@/lib/db";
 import type { RoomType } from "@/lib/map";
 
-const toResponse = (map: { id: string; name: string; rooms: Array<any> }) => ({
+const toResponse = (map: {
+  id: string;
+  name: string;
+  rooms: Array<any>;
+  doors?: Array<any>;
+  decor?: Array<any>;
+}) => ({
   id: map.id,
   name: map.name,
   rooms: map.rooms.map((room) => ({
@@ -13,6 +19,24 @@ const toResponse = (map: { id: string; name: string; rooms: Array<any> }) => ({
     w: room.w,
     h: room.h,
     doorClosed: room.doorClosed ?? false
+  })),
+  doors: (map.doors ?? []).map((door) => ({
+    id: door.id,
+    doorId: door.doorId,
+    x: door.x,
+    y: door.y,
+    roomId: door.roomA,
+    connectsTo: door.roomB,
+    open: door.open ?? true
+  })),
+  decor: (map.decor ?? []).map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    x: item.x,
+    y: item.y,
+    w: item.w ?? 1,
+    h: item.h ?? 1,
+    walkable: item.walkable ?? false
   }))
 });
 
@@ -35,6 +59,24 @@ export const POST = async (request: Request) => {
     doorClosed: Boolean(room.doorClosed)
   }));
 
+  const doors = (Array.isArray(data.doors) ? data.doors : []).map((door: any) => ({
+    doorId: String(door.doorId ?? door.id ?? ""),
+    x: Number(door.x ?? 0),
+    y: Number(door.y ?? 0),
+    roomA: String(door.roomId ?? ""),
+    roomB: String(door.connectsTo ?? ""),
+    open: Boolean(door.open)
+  }));
+
+  const decor = (Array.isArray(data.decor) ? data.decor : []).map((item: any) => ({
+    kind: String(item.kind ?? "desk"),
+    x: Number(item.x ?? 0),
+    y: Number(item.y ?? 0),
+    w: Number(item.w ?? 1),
+    h: Number(item.h ?? 1),
+    walkable: Boolean(item.walkable)
+  }));
+
   try {
     await prisma.map.updateMany({
       data: { isActive: false }
@@ -44,17 +86,17 @@ export const POST = async (request: Request) => {
       data: {
         name,
         isActive: true,
-        rooms: {
-          create: rooms
-        }
+        rooms: { create: rooms },
+        doors: { create: doors },
+        decor: { create: decor }
       },
-      include: { rooms: true }
+      include: { rooms: true, doors: true, decor: true }
     });
 
     return Response.json({ map: toResponse(created) });
   } catch {
     return Response.json(
-      { error: "db_unavailable", map: { id: "local", name, rooms } },
+      { error: "db_unavailable", map: { id: "local", name, rooms, doors: [], decor: [] } },
       { status: 503 }
     );
   }

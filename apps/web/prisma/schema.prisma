@@ -83,6 +83,8 @@ model Map {
   updatedAt DateTime @updatedAt
 
   rooms     Room[]
+  doors     Door[]
+  decor     Decor[]
 }
 
 model Room {
@@ -99,4 +101,31 @@ model Room {
   updatedAt  DateTime @updatedAt
 
   map        Map      @relation(fields: [mapId], references: [id], onDelete: Cascade)
+}
+
+model Door {
+  id         String  @id @default(cuid())
+  mapId      String
+  doorId     String
+  x          Int
+  y          Int
+  roomA      String
+  roomB      String
+  open       Boolean @default(true)
+  map        Map     @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  @@index([mapId])
+}
+
+model Decor {
+  id       String  @id @default(cuid())
+  mapId    String
+  kind     String
+  x        Int
+  y        Int
+  w        Int     @default(1)
+  h        Int     @default(1)
+  walkable Boolean @default(false)
+  label    String?
+  map      Map     @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  @@index([mapId])
 }

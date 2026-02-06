@@ -28,28 +28,30 @@ export default function CallsignEntry() {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
-      <label style={{ display: "grid", gap: 6 }}>
-        <span className="kicker">Choose a callsign</span>
+    <form onSubmit={handleSubmit} className="grid gap-3">
+      <label className="grid gap-1.5">
+        <span className="font-[family-name:var(--font-display)] text-xs uppercase tracking-[0.2em] text-[#b5c0e6]">
+          Choose a callsign
+        </span>
         <input
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder="e.g. Nova, Drift, Echo"
-          style={{
-            padding: "12px 14px",
-            borderRadius: 12,
-            border: "1px solid rgba(82, 214, 255, 0.3)",
-            background: "rgba(5, 10, 24, 0.8)",
-            color: "var(--text)",
-            fontFamily: "var(--font-body)"
-          }}
+          className="rounded-xl border border-[#00d9ff]/30 bg-[#050a18]/80 px-3.5 py-3 font-[family-name:var(--font-body)] text-[#f6f8ff] placeholder-[#b5c0e6]/50 outline-none transition-colors focus:border-[#00d9ff]/60 focus:ring-1 focus:ring-[#00d9ff]/30"
         />
       </label>
-      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <button className="button" type="submit">
+      <div className="flex items-center gap-3">
+        <button
+          className="button"
+          type="submit"
+        >
           {saved ? "Re-enter ship" : "Enter ship"}
         </button>
-        {saved && <span className="tag">Current: {saved}</span>}
+        {saved && (
+          <span className="rounded-full border border-[#00d9ff]/25 px-2.5 py-1.5 text-xs text-[#b5c0e6]">
+            Current: {saved}
+          </span>
+        )}
       </div>
     </form>
   );
