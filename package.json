@@ -10,6 +10,12 @@
     "dev:server": "bun --cwd apps/server dev",
     "dev": "bun --cwd apps/web dev",
     "build:web": "bun --cwd apps/web build",
-    "typecheck:web": "bun --cwd apps/web typecheck"
+    "typecheck:web": "bun --cwd apps/web typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.14",
+    "ultracite": "^7.1.4"
   }
 }
