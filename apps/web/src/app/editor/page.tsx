@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useReducer, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import EditorCanvas, { type EditorTool } from "@/components/EditorCanvas";
 import {
+  type Decor,
+  type DecorKind,
+  type DoorTile,
   demoMap,
   mapFromApi,
   type Room,
   type RoomType,
   type ShipMap,
-  type DecorKind,
-  type DoorTile,
-  type Decor
 } from "@/lib/map";
 
 const LOCAL_MAP_KEY = "sameship:map";
@@ -32,15 +32,19 @@ const DECOR_KINDS: DecorKind[] = [
   "reactor",
   "window",
   "server",
-  "beacon"
+  "beacon",
 ];
 
 const ROOM_TYPES: RoomType[] = ["OPEN", "PRIVATE", "ALL_HANDS"];
 
 const readStoredMap = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const stored = window.localStorage.getItem(LOCAL_MAP_KEY);
-  if (!stored) return null;
+  if (!stored) {
+    return null;
+  }
   try {
     return JSON.parse(stored) as ShipMap;
   } catch {
@@ -49,13 +53,15 @@ const readStoredMap = () => {
 };
 
 const writeStoredMap = (map: ShipMap) => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   window.localStorage.setItem(LOCAL_MAP_KEY, JSON.stringify(map));
 };
 
 // ---- state / reducer ----
 
-type EditorState = {
+interface EditorState {
   map: ShipMap;
   activeTool: EditorTool;
   selectedEntityId: string | null;
@@ -63,7 +69,7 @@ type EditorState = {
   history: ShipMap[];
   historyIndex: number;
   publishStatus: "idle" | "saving" | "saved" | "local" | "error";
-};
+}
 
 type EditorAction =
   | { type: "SET_MAP"; map: ShipMap }
@@ -83,7 +89,7 @@ const initialState: EditorState = {
   selectedDecorKind: "crate",
   history: [demoMap],
   historyIndex: 0,
-  publishStatus: "idle"
+  publishStatus: "idle",
 };
 
 function reducer(state: EditorState, action: EditorAction): EditorState {
@@ -97,34 +103,40 @@ function reducer(state: EditorState, action: EditorAction): EditorState {
     case "SET_DECOR_KIND":
       return { ...state, selectedDecorKind: action.kind };
     case "UNDO": {
-      if (state.historyIndex <= 0) return state;
+      if (state.historyIndex <= 0) {
+        return state;
+      }
       const idx = state.historyIndex - 1;
       return {
         ...state,
         historyIndex: idx,
         map: state.history[idx]!,
-        selectedEntityId: null
+        selectedEntityId: null,
       };
     }
     case "REDO": {
-      if (state.historyIndex >= state.history.length - 1) return state;
+      if (state.historyIndex >= state.history.length - 1) {
+        return state;
+      }
       const idx = state.historyIndex + 1;
       return {
         ...state,
         historyIndex: idx,
         map: state.history[idx]!,
-        selectedEntityId: null
+        selectedEntityId: null,
       };
     }
     case "PUSH_HISTORY": {
       const newHistory = state.history.slice(0, state.historyIndex + 1);
       newHistory.push(action.map);
-      if (newHistory.length > MAX_HISTORY) newHistory.shift();
+      if (newHistory.length > MAX_HISTORY) {
+        newHistory.shift();
+      }
       return {
         ...state,
         map: action.map,
         history: newHistory,
-        historyIndex: newHistory.length - 1
+        historyIndex: newHistory.length - 1,
       };
     }
     case "LOAD_MAP":
@@ -133,7 +145,7 @@ function reducer(state: EditorState, action: EditorAction): EditorState {
         map: action.map,
         history: [action.map],
         historyIndex: 0,
-        selectedEntityId: null
+        selectedEntityId: null,
       };
     case "SET_PUBLISH_STATUS":
       return { ...state, publishStatus: action.status };
@@ -154,7 +166,7 @@ const inputStyle: React.CSSProperties = {
   color: "#e2e8f0",
   fontSize: 13,
   width: "100%",
-  boxSizing: "border-box"
+  boxSizing: "border-box",
 };
 
 const toolBtnBase: React.CSSProperties = {
@@ -167,14 +179,14 @@ const toolBtnBase: React.CSSProperties = {
   fontSize: 12,
   fontFamily: '"Press Start 2P", system-ui',
   textAlign: "center",
-  transition: "all 0.15s"
+  transition: "all 0.15s",
 };
 
 const toolBtnActive: React.CSSProperties = {
   ...toolBtnBase,
   background: "rgba(79, 214, 255, 0.15)",
   borderColor: "rgba(79, 214, 255, 0.5)",
-  color: "#4fd6ff"
+  color: "#4fd6ff",
 };
 
 const decorGridItem: React.CSSProperties = {
@@ -185,14 +197,14 @@ const decorGridItem: React.CSSProperties = {
   color: "#a0accf",
   cursor: "pointer",
   fontSize: 10,
-  textAlign: "center"
+  textAlign: "center",
 };
 
 const decorGridItemActive: React.CSSProperties = {
   ...decorGridItem,
   background: "rgba(79, 214, 255, 0.15)",
   borderColor: "rgba(79, 214, 255, 0.5)",
-  color: "#4fd6ff"
+  color: "#4fd6ff",
 };
 
 // ---- component ----
@@ -206,7 +218,9 @@ export default function EditorPage() {
       const stored = readStoredMap();
       try {
         const res = await fetch("/api/map/active");
-        if (!res.ok) throw new Error("map_fetch_failed");
+        if (!res.ok) {
+          throw new Error("map_fetch_failed");
+        }
         const data = await res.json();
         if (data?.warning === "db_unavailable" && stored) {
           dispatch({ type: "LOAD_MAP", map: mapFromApi(stored) });
@@ -215,7 +229,9 @@ export default function EditorPage() {
         const nextMap = data?.map ? mapFromApi(data.map) : null;
         if (nextMap) {
           dispatch({ type: "LOAD_MAP", map: nextMap });
-          if (!data?.warning) writeStoredMap(nextMap);
+          if (!data?.warning) {
+            writeStoredMap(nextMap);
+          }
           return;
         }
       } catch {
@@ -232,9 +248,15 @@ export default function EditorPage() {
     const handler = (e: KeyboardEvent) => {
       // Don't handle if in an input
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        return;
+      }
 
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "z") {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "z"
+      ) {
         e.preventDefault();
         dispatch({ type: "REDO" });
         return;
@@ -271,14 +293,11 @@ export default function EditorPage() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [state.selectedEntityId, state.map]);
+  }, [state.selectedEntityId, handleDeleteSelected]);
 
-  const handleMapChange = useCallback(
-    (newMap: ShipMap) => {
-      dispatch({ type: "PUSH_HISTORY", map: newMap });
-    },
-    []
-  );
+  const handleMapChange = useCallback((newMap: ShipMap) => {
+    dispatch({ type: "PUSH_HISTORY", map: newMap });
+  }, []);
 
   const handleSelectEntity = useCallback((id: string | null) => {
     dispatch({ type: "SELECT_ENTITY", id });
@@ -287,7 +306,9 @@ export default function EditorPage() {
   const handleDeleteSelected = useCallback(() => {
     const m = state.map;
     const id = state.selectedEntityId;
-    if (!id) return;
+    if (!id) {
+      return;
+    }
 
     const room = m.rooms.find((r) => r.id === id);
     if (room) {
@@ -305,7 +326,7 @@ export default function EditorPage() {
               d.y >= room.y &&
               d.y < room.y + room.h
             )
-        )
+        ),
       });
       dispatch({ type: "SELECT_ENTITY", id: null });
       return;
@@ -314,7 +335,7 @@ export default function EditorPage() {
     if (door) {
       handleMapChange({
         ...m,
-        doors: (m.doors ?? []).filter((d) => d.id !== id)
+        doors: (m.doors ?? []).filter((d) => d.id !== id),
       });
       dispatch({ type: "SELECT_ENTITY", id: null });
       return;
@@ -323,7 +344,7 @@ export default function EditorPage() {
     if (decor) {
       handleMapChange({
         ...m,
-        decor: (m.decor ?? []).filter((d) => d.id !== id)
+        decor: (m.decor ?? []).filter((d) => d.id !== id),
       });
       dispatch({ type: "SELECT_ENTITY", id: null });
       return;
@@ -334,10 +355,12 @@ export default function EditorPage() {
     (patch: Partial<Room>) => {
       const m = state.map;
       const id = state.selectedEntityId;
-      if (!id) return;
+      if (!id) {
+        return;
+      }
       handleMapChange({
         ...m,
-        rooms: m.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r))
+        rooms: m.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)),
       });
     },
     [state.map, state.selectedEntityId, handleMapChange]
@@ -347,10 +370,14 @@ export default function EditorPage() {
     (patch: Partial<DoorTile>) => {
       const m = state.map;
       const id = state.selectedEntityId;
-      if (!id) return;
+      if (!id) {
+        return;
+      }
       handleMapChange({
         ...m,
-        doors: (m.doors ?? []).map((d) => (d.id === id ? { ...d, ...patch } : d))
+        doors: (m.doors ?? []).map((d) =>
+          d.id === id ? { ...d, ...patch } : d
+        ),
       });
     },
     [state.map, state.selectedEntityId, handleMapChange]
@@ -360,10 +387,14 @@ export default function EditorPage() {
     (patch: Partial<Decor>) => {
       const m = state.map;
       const id = state.selectedEntityId;
-      if (!id) return;
+      if (!id) {
+        return;
+      }
       handleMapChange({
         ...m,
-        decor: (m.decor ?? []).map((d) => (d.id === id ? { ...d, ...patch } : d))
+        decor: (m.decor ?? []).map((d) =>
+          d.id === id ? { ...d, ...patch } : d
+        ),
       });
     },
     [state.map, state.selectedEntityId, handleMapChange]
@@ -375,7 +406,7 @@ export default function EditorPage() {
       const res = await fetch("/api/map/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.map)
+        body: JSON.stringify(state.map),
       });
       const data = await res.json().catch(() => null);
       const nextMap = data?.map ? mapFromApi(data.map) : state.map;
@@ -387,9 +418,12 @@ export default function EditorPage() {
       }
       dispatch({
         type: "SET_PUBLISH_STATUS",
-        status: res.status === 503 ? "local" : "saved"
+        status: res.status === 503 ? "local" : "saved",
       });
-      setTimeout(() => dispatch({ type: "SET_PUBLISH_STATUS", status: "idle" }), 1500);
+      setTimeout(
+        () => dispatch({ type: "SET_PUBLISH_STATUS", status: "idle" }),
+        1500
+      );
     } catch {
       dispatch({ type: "SET_PUBLISH_STATUS", status: "error" });
     }
@@ -417,7 +451,7 @@ export default function EditorPage() {
     { key: "room", label: "Room", shortcut: "R" },
     { key: "door", label: "Door", shortcut: "D" },
     { key: "decor", label: "Decor", shortcut: "C" },
-    { key: "eraser", label: "Eraser", shortcut: "E" }
+    { key: "eraser", label: "Eraser", shortcut: "E" },
   ];
 
   return (
@@ -429,7 +463,7 @@ export default function EditorPage() {
         height: "100vh",
         background: "#060a14",
         color: "#e2e8f0",
-        fontFamily: "system-ui, sans-serif"
+        fontFamily: "system-ui, sans-serif",
       }}
     >
       {/* Header */}
@@ -441,7 +475,7 @@ export default function EditorPage() {
           gap: 12,
           padding: "10px 16px",
           background: panelBg,
-          borderBottom: `1px solid ${borderColor}`
+          borderBottom: `1px solid ${borderColor}`,
         }}
       >
         <Link
@@ -452,54 +486,57 @@ export default function EditorPage() {
             fontSize: 13,
             padding: "6px 10px",
             borderRadius: 6,
-            border: `1px solid ${borderColor}`
+            border: `1px solid ${borderColor}`,
           }}
         >
           Back
         </Link>
         <input
-          value={state.map.name}
           onChange={(e) =>
-            dispatch({ type: "SET_MAP", map: { ...state.map, name: e.target.value } })
+            dispatch({
+              type: "SET_MAP",
+              map: { ...state.map, name: e.target.value },
+            })
           }
+          placeholder="Ship name"
           style={{
             ...inputStyle,
             width: 200,
-            fontWeight: 600
+            fontWeight: 600,
           }}
-          placeholder="Ship name"
+          value={state.map.name}
         />
         <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
           <button
-            onClick={() => dispatch({ type: "UNDO" })}
             disabled={!canUndo}
+            onClick={() => dispatch({ type: "UNDO" })}
             style={{
               ...toolBtnBase,
-              opacity: canUndo ? 1 : 0.4
+              opacity: canUndo ? 1 : 0.4,
             }}
             title="Undo (Ctrl+Z)"
           >
             Undo
           </button>
           <button
-            onClick={() => dispatch({ type: "REDO" })}
             disabled={!canRedo}
+            onClick={() => dispatch({ type: "REDO" })}
             style={{
               ...toolBtnBase,
-              opacity: canRedo ? 1 : 0.4
+              opacity: canRedo ? 1 : 0.4,
             }}
             title="Redo (Ctrl+Shift+Z)"
           >
             Redo
           </button>
           <button
-            onClick={publishMap}
             disabled={state.publishStatus === "saving"}
+            onClick={publishMap}
             style={{
               ...toolBtnBase,
               background: "rgba(79, 214, 255, 0.12)",
               borderColor: "rgba(79, 214, 255, 0.4)",
-              color: "#4fd6ff"
+              color: "#4fd6ff",
             }}
           >
             {state.publishStatus === "saving"
@@ -524,10 +561,17 @@ export default function EditorPage() {
           padding: 12,
           background: panelBg,
           borderRight: `1px solid ${borderColor}`,
-          overflowY: "auto"
+          overflowY: "auto",
         }}
       >
-        <span style={{ fontSize: 10, color: "#6b7a9e", textTransform: "uppercase", letterSpacing: 1 }}>
+        <span
+          style={{
+            fontSize: 10,
+            color: "#6b7a9e",
+            textTransform: "uppercase",
+            letterSpacing: 1,
+          }}
+        >
           Tools
         </span>
         <div style={{ display: "grid", gap: 4 }}>
@@ -551,7 +595,7 @@ export default function EditorPage() {
                 color: "#6b7a9e",
                 textTransform: "uppercase",
                 letterSpacing: 1,
-                marginTop: 12
+                marginTop: 12,
               }}
             >
               Decor palette
@@ -560,7 +604,7 @@ export default function EditorPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: 4
+                gap: 4,
               }}
             >
               {DECOR_KINDS.map((kind) => (
@@ -584,12 +628,12 @@ export default function EditorPage() {
       {/* Center: Canvas */}
       <div style={{ overflow: "auto", padding: 16 }}>
         <EditorCanvas
-          map={state.map}
           activeTool={state.activeTool}
+          map={state.map}
+          onMapChange={handleMapChange}
+          onSelectEntity={handleSelectEntity}
           selectedDecorKind={state.selectedDecorKind}
           selectedEntityId={state.selectedEntityId}
-          onSelectEntity={handleSelectEntity}
-          onMapChange={handleMapChange}
         />
       </div>
 
@@ -602,10 +646,17 @@ export default function EditorPage() {
           padding: 12,
           background: panelBg,
           borderLeft: `1px solid ${borderColor}`,
-          overflowY: "auto"
+          overflowY: "auto",
         }}
       >
-        <span style={{ fontSize: 10, color: "#6b7a9e", textTransform: "uppercase", letterSpacing: 1 }}>
+        <span
+          style={{
+            fontSize: 10,
+            color: "#6b7a9e",
+            textTransform: "uppercase",
+            letterSpacing: 1,
+          }}
+        >
           Properties
         </span>
 
@@ -622,17 +673,19 @@ export default function EditorPage() {
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 10, color: "#6b7a9e" }}>Name</span>
               <input
-                value={selectedRoom.name}
                 onChange={(e) => updateRoom({ name: e.target.value })}
                 style={inputStyle}
+                value={selectedRoom.name}
               />
             </label>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 10, color: "#6b7a9e" }}>Type</span>
               <select
-                value={selectedRoom.type}
-                onChange={(e) => updateRoom({ type: e.target.value as RoomType })}
+                onChange={(e) =>
+                  updateRoom({ type: e.target.value as RoomType })
+                }
                 style={inputStyle}
+                value={selectedRoom.type}
               >
                 {ROOM_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -641,23 +694,40 @@ export default function EditorPage() {
                 ))}
               </select>
             </label>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 6,
+              }}
+            >
               {(["x", "y", "w", "h"] as const).map((key) => (
                 <label key={key} style={{ display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 10, color: "#6b7a9e" }}>{key.toUpperCase()}</span>
+                  <span style={{ fontSize: 10, color: "#6b7a9e" }}>
+                    {key.toUpperCase()}
+                  </span>
                   <input
-                    type="number"
-                    value={selectedRoom[key]}
                     min={1}
                     onChange={(e) =>
-                      updateRoom({ [key]: Number(e.target.value) } as Partial<Room>)
+                      updateRoom({
+                        [key]: Number(e.target.value),
+                      } as Partial<Room>)
                     }
                     style={inputStyle}
+                    type="number"
+                    value={selectedRoom[key]}
                   />
                 </label>
               ))}
             </div>
-            <button onClick={handleDeleteSelected} style={{ ...toolBtnBase, color: "#ff6b6b", borderColor: "rgba(255, 107, 107, 0.3)" }}>
+            <button
+              onClick={handleDeleteSelected}
+              style={{
+                ...toolBtnBase,
+                color: "#ff6b6b",
+                borderColor: "rgba(255, 107, 107, 0.3)",
+              }}
+            >
               Delete room
             </button>
           </div>
@@ -669,25 +739,46 @@ export default function EditorPage() {
             <span style={{ fontSize: 11, color: "#4fd6ff" }}>Door</span>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 10, color: "#6b7a9e" }}>Door ID</span>
-              <input value={selectedDoor.doorId ?? selectedDoor.id} readOnly style={{ ...inputStyle, opacity: 0.6 }} />
+              <input
+                readOnly
+                style={{ ...inputStyle, opacity: 0.6 }}
+                value={selectedDoor.doorId ?? selectedDoor.id}
+              />
             </label>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 10, color: "#6b7a9e" }}>Room</span>
-              <input value={selectedDoor.roomId} readOnly style={{ ...inputStyle, opacity: 0.6 }} />
+              <input
+                readOnly
+                style={{ ...inputStyle, opacity: 0.6 }}
+                value={selectedDoor.roomId}
+              />
             </label>
             <label style={{ display: "grid", gap: 4 }}>
-              <span style={{ fontSize: 10, color: "#6b7a9e" }}>Connects to</span>
-              <input value={selectedDoor.connectsTo} readOnly style={{ ...inputStyle, opacity: 0.6 }} />
+              <span style={{ fontSize: 10, color: "#6b7a9e" }}>
+                Connects to
+              </span>
+              <input
+                readOnly
+                style={{ ...inputStyle, opacity: 0.6 }}
+                value={selectedDoor.connectsTo}
+              />
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <input
-                type="checkbox"
                 checked={selectedDoor.open}
                 onChange={(e) => updateDoor({ open: e.target.checked })}
+                type="checkbox"
               />
               <span style={{ fontSize: 12, color: "#a0accf" }}>Open</span>
             </label>
-            <button onClick={handleDeleteSelected} style={{ ...toolBtnBase, color: "#ff6b6b", borderColor: "rgba(255, 107, 107, 0.3)" }}>
+            <button
+              onClick={handleDeleteSelected}
+              style={{
+                ...toolBtnBase,
+                color: "#ff6b6b",
+                borderColor: "rgba(255, 107, 107, 0.3)",
+              }}
+            >
               Delete door
             </button>
           </div>
@@ -700,9 +791,11 @@ export default function EditorPage() {
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 10, color: "#6b7a9e" }}>Kind</span>
               <select
-                value={selectedDecor.kind}
-                onChange={(e) => updateDecor({ kind: e.target.value as DecorKind })}
+                onChange={(e) =>
+                  updateDecor({ kind: e.target.value as DecorKind })
+                }
                 style={inputStyle}
+                value={selectedDecor.kind}
               >
                 {DECOR_KINDS.map((k) => (
                   <option key={k} value={k}>
@@ -711,31 +804,48 @@ export default function EditorPage() {
                 ))}
               </select>
             </label>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 6,
+              }}
+            >
               {(["x", "y", "w", "h"] as const).map((key) => (
                 <label key={key} style={{ display: "grid", gap: 4 }}>
-                  <span style={{ fontSize: 10, color: "#6b7a9e" }}>{key.toUpperCase()}</span>
+                  <span style={{ fontSize: 10, color: "#6b7a9e" }}>
+                    {key.toUpperCase()}
+                  </span>
                   <input
-                    type="number"
-                    value={selectedDecor[key]}
                     min={1}
                     onChange={(e) =>
-                      updateDecor({ [key]: Number(e.target.value) } as Partial<Decor>)
+                      updateDecor({
+                        [key]: Number(e.target.value),
+                      } as Partial<Decor>)
                     }
                     style={inputStyle}
+                    type="number"
+                    value={selectedDecor[key]}
                   />
                 </label>
               ))}
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <input
-                type="checkbox"
                 checked={selectedDecor.walkable}
                 onChange={(e) => updateDecor({ walkable: e.target.checked })}
+                type="checkbox"
               />
               <span style={{ fontSize: 12, color: "#a0accf" }}>Walkable</span>
             </label>
-            <button onClick={handleDeleteSelected} style={{ ...toolBtnBase, color: "#ff6b6b", borderColor: "rgba(255, 107, 107, 0.3)" }}>
+            <button
+              onClick={handleDeleteSelected}
+              style={{
+                ...toolBtnBase,
+                color: "#ff6b6b",
+                borderColor: "rgba(255, 107, 107, 0.3)",
+              }}
+            >
               Delete decor
             </button>
           </div>

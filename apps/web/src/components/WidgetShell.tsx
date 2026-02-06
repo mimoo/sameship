@@ -1,22 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Application, Container, Graphics, Text } from "pixi.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ensureGuestId, getCallsign } from "@/lib/guest";
 import {
+  type CrewMember,
   demoCrew,
   demoMap,
   getDecorAt,
   getDistance,
-  getSpawnPosition,
   getRoomAt,
-  HEARING_RANGE,
+  getSpawnPosition,
   isAudible,
   isWalkableTile,
   mapFromApi,
-  type CrewMember,
-  type ShipMap
+  type ShipMap,
 } from "@/lib/map";
-import { ensureGuestId, getCallsign } from "@/lib/guest";
 
 const LOCAL_STATE_KEY = "sameship:local";
 const AUDIO_STATE_KEY = "sameship:audio";
@@ -35,9 +34,13 @@ const getPresenceUrl = () => {
 };
 
 const readLocalState = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const stored = window.localStorage.getItem(LOCAL_STATE_KEY);
-  if (!stored) return null;
+  if (!stored) {
+    return null;
+  }
   try {
     return JSON.parse(stored) as {
       id?: string;
@@ -52,9 +55,13 @@ const readLocalState = () => {
 };
 
 const readAudioState = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const stored = window.localStorage.getItem(AUDIO_STATE_KEY);
-  if (!stored) return null;
+  if (!stored) {
+    return null;
+  }
   try {
     return JSON.parse(stored) as { micEnabled?: boolean; deafened?: boolean };
   } catch {
@@ -63,9 +70,13 @@ const readAudioState = () => {
 };
 
 const readStoredMap = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const stored = window.localStorage.getItem(LOCAL_MAP_KEY);
-  if (!stored) return null;
+  if (!stored) {
+    return null;
+  }
   try {
     return JSON.parse(stored) as ShipMap;
   } catch {
@@ -74,38 +85,40 @@ const readStoredMap = () => {
 };
 
 const writeStoredMap = (map: ShipMap) => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   window.localStorage.setItem(LOCAL_MAP_KEY, JSON.stringify(map));
 };
 
 const getRoomColor = (roomId?: string) => {
   switch (roomId) {
     case "nav":
-      return 0x243a5f;
+      return 0x24_3a_5f;
     case "bridge":
-      return 0x264848;
+      return 0x26_48_48;
     case "comms":
-      return 0x233a60;
+      return 0x23_3a_60;
     case "obs":
-      return 0x223f4b;
+      return 0x22_3f_4b;
     case "commons":
-      return 0x203553;
+      return 0x20_35_53;
     case "lounge":
-      return 0x3a2b22;
+      return 0x3a_2b_22;
     case "lab":
-      return 0x253d4e;
+      return 0x25_3d_4e;
     case "engine":
-      return 0x3f2727;
+      return 0x3f_27_27;
     case "canteen":
-      return 0x3b3120;
+      return 0x3b_31_20;
     case "cargo":
-      return 0x35291f;
+      return 0x35_29_1f;
     case "quarters":
-      return 0x3a2a44;
+      return 0x3a_2a_44;
     case "med":
-      return 0x264239;
+      return 0x26_42_39;
     default:
-      return 0x0a0e1a;
+      return 0x0a_0e_1a;
   }
 };
 
@@ -121,7 +134,7 @@ export default function WidgetShell() {
   const [localRoomId, setLocalRoomId] = useState(initialSpawn.roomId);
   const [localPosition, setLocalPosition] = useState({
     x: initialSpawn.x,
-    y: initialSpawn.y
+    y: initialSpawn.y,
   });
   const [micEnabled, setMicEnabled] = useState(true);
   const [deafened, setDeafened] = useState(false);
@@ -134,12 +147,18 @@ export default function WidgetShell() {
   // --- localStorage init ---
   useEffect(() => {
     const local = readLocalState();
-    if (local?.roomId) setLocalRoomId(local.roomId);
+    if (local?.roomId) {
+      setLocalRoomId(local.roomId);
+    }
     if (typeof local?.x === "number" && typeof local?.y === "number") {
       setLocalPosition({ x: local.x, y: local.y });
     }
-    if (local?.name) setCallsign(local.name);
-    if (local?.id) setGuestId(local.id);
+    if (local?.name) {
+      setCallsign(local.name);
+    }
+    if (local?.id) {
+      setGuestId(local.id);
+    }
 
     setCallsign((prev) => prev ?? getCallsign());
     setGuestId((prev) => prev ?? ensureGuestId());
@@ -147,8 +166,12 @@ export default function WidgetShell() {
 
   useEffect(() => {
     const audio = readAudioState();
-    if (typeof audio?.micEnabled === "boolean") setMicEnabled(audio.micEnabled);
-    if (typeof audio?.deafened === "boolean") setDeafened(audio.deafened);
+    if (typeof audio?.micEnabled === "boolean") {
+      setMicEnabled(audio.micEnabled);
+    }
+    if (typeof audio?.deafened === "boolean") {
+      setDeafened(audio.deafened);
+    }
   }, []);
 
   // --- localStorage sync ---
@@ -163,12 +186,18 @@ export default function WidgetShell() {
             x?: number;
             y?: number;
           };
-          if (parsed.roomId) setLocalRoomId(parsed.roomId);
+          if (parsed.roomId) {
+            setLocalRoomId(parsed.roomId);
+          }
           if (typeof parsed.x === "number" && typeof parsed.y === "number") {
             setLocalPosition({ x: parsed.x, y: parsed.y });
           }
-          if (parsed.name) setCallsign(parsed.name);
-          if (parsed.id) setGuestId(parsed.id);
+          if (parsed.name) {
+            setCallsign(parsed.name);
+          }
+          if (parsed.id) {
+            setGuestId(parsed.id);
+          }
         } catch {
           // ignore
         }
@@ -179,8 +208,12 @@ export default function WidgetShell() {
             micEnabled?: boolean;
             deafened?: boolean;
           };
-          if (typeof parsed.micEnabled === "boolean") setMicEnabled(parsed.micEnabled);
-          if (typeof parsed.deafened === "boolean") setDeafened(parsed.deafened);
+          if (typeof parsed.micEnabled === "boolean") {
+            setMicEnabled(parsed.micEnabled);
+          }
+          if (typeof parsed.deafened === "boolean") {
+            setDeafened(parsed.deafened);
+          }
         } catch {
           // ignore
         }
@@ -197,7 +230,9 @@ export default function WidgetShell() {
       const stored = readStoredMap();
       try {
         const res = await fetch("/api/map/active");
-        if (!res.ok) throw new Error("map_fetch_failed");
+        if (!res.ok) {
+          throw new Error("map_fetch_failed");
+        }
         const data = await res.json();
         if (data?.warning === "db_unavailable" && stored) {
           setShipMap(mapFromApi(stored));
@@ -206,7 +241,9 @@ export default function WidgetShell() {
         const nextMap = data?.map ? mapFromApi(data.map) : null;
         if (nextMap) {
           setShipMap(nextMap);
-          if (!data?.warning) writeStoredMap(nextMap);
+          if (!data?.warning) {
+            writeStoredMap(nextMap);
+          }
           return;
         }
       } catch {
@@ -260,14 +297,22 @@ export default function WidgetShell() {
         const payload = JSON.parse(event.data);
         if (payload.type === "snapshot" && Array.isArray(payload.members)) {
           setCrew(
-            payload.members.map((member: { userId: string; name: string; roomId: string; x: number; y: number }) => ({
-              id: member.userId,
-              name: member.name,
-              status: "online",
-              roomId: member.roomId,
-              x: member.x,
-              y: member.y
-            }))
+            payload.members.map(
+              (member: {
+                userId: string;
+                name: string;
+                roomId: string;
+                x: number;
+                y: number;
+              }) => ({
+                id: member.userId,
+                name: member.name,
+                status: "online",
+                roomId: member.roomId,
+                x: member.x,
+                y: member.y,
+              })
+            )
           );
           return;
         }
@@ -278,7 +323,7 @@ export default function WidgetShell() {
             status: "online",
             roomId: payload.roomId,
             x: payload.x,
-            y: payload.y
+            y: payload.y,
           });
         }
         if (payload.type === "leave") {
@@ -304,20 +349,24 @@ export default function WidgetShell() {
 
   // --- derived data ---
   const localMember = useMemo(() => {
-    if (!guestId || !callsign) return null;
+    if (!(guestId && callsign)) {
+      return null;
+    }
     return {
       id: guestId,
       name: callsign,
       status: "online" as const,
       roomId: localRoomId,
       x: localPosition.x,
-      y: localPosition.y
+      y: localPosition.y,
     };
   }, [callsign, guestId, localPosition.x, localPosition.y, localRoomId]);
 
   const activeCrew = useMemo(() => {
     const npcCrew = demoCrew;
-    if (!localMember) return [...npcCrew, ...crew];
+    if (!localMember) {
+      return [...npcCrew, ...crew];
+    }
     const npcIds = new Set(npcCrew.map((member) => member.id));
     const others = crew.filter(
       (member) => member.id !== localMember.id && !npcIds.has(member.id)
@@ -326,7 +375,9 @@ export default function WidgetShell() {
   }, [crew, localMember]);
 
   const audibleCrew = useMemo(() => {
-    if (!localMember) return [];
+    if (!localMember) {
+      return [];
+    }
     const others = activeCrew.filter((member) => member.id !== localMember.id);
     return others.filter((member) => isAudible(shipMap, localMember, member));
   }, [activeCrew, localMember, shipMap]);
@@ -335,7 +386,9 @@ export default function WidgetShell() {
     (next: { micEnabled: boolean; deafened: boolean }) => {
       setMicEnabled(next.micEnabled);
       setDeafened(next.deafened);
-      if (typeof window === "undefined") return;
+      if (typeof window === "undefined") {
+        return;
+      }
       window.localStorage.setItem(AUDIO_STATE_KEY, JSON.stringify(next));
     },
     []
@@ -362,11 +415,17 @@ export default function WidgetShell() {
         backgroundAlpha: 0,
         antialias: false,
         resolution: window.devicePixelRatio || 1,
-        autoDensity: true
+        autoDensity: true,
       });
       if (cancelled) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
-        if (appRef.current === app) appRef.current = null;
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
+        if (appRef.current === app) {
+          appRef.current = null;
+        }
         return;
       }
       if (canvasRef.current) {
@@ -385,15 +444,23 @@ export default function WidgetShell() {
     return () => {
       cancelled = true;
       if (initRef.current) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
       }
-      if (appRef.current === app) appRef.current = null;
+      if (appRef.current === app) {
+        appRef.current = null;
+      }
     };
   }, []);
 
   // --- Pixi.js mini-map render ---
   useEffect(() => {
-    if (!pixiReady || !appRef.current) return;
+    if (!(pixiReady && appRef.current)) {
+      return;
+    }
     const app = appRef.current;
     const stage = app.stage;
 
@@ -423,10 +490,16 @@ export default function WidgetShell() {
         const py = offset + (dy + MINI_RADIUS) * MINI_TILE;
 
         const tile = new Graphics();
-        const baseColor = room ? getRoomColor(room.id) : 0x060a14;
+        const baseColor = room ? getRoomColor(room.id) : 0x06_0a_14;
         const checker = (wx + wy) % 2 === 0 ? 8 : -4;
-        const r = Math.min(255, Math.max(0, ((baseColor >> 16) & 0xff) + checker));
-        const g = Math.min(255, Math.max(0, ((baseColor >> 8) & 0xff) + checker));
+        const r = Math.min(
+          255,
+          Math.max(0, ((baseColor >> 16) & 0xff) + checker)
+        );
+        const g = Math.min(
+          255,
+          Math.max(0, ((baseColor >> 8) & 0xff) + checker)
+        );
         const b = Math.min(255, Math.max(0, (baseColor & 0xff) + checker));
         const color = (r << 16) | (g << 8) | b;
 
@@ -442,7 +515,7 @@ export default function WidgetShell() {
           if (decor && !decor.walkable) {
             const overlay = new Graphics();
             overlay.rect(0, 0, MINI_TILE, MINI_TILE);
-            overlay.fill({ color: 0x000000, alpha: 0.3 });
+            overlay.fill({ color: 0x00_00_00, alpha: 0.3 });
             overlay.x = px;
             overlay.y = py;
             floorLayer.addChild(overlay);
@@ -455,23 +528,25 @@ export default function WidgetShell() {
             top: getRoomAt(shipMap, wx, wy - 1),
             right: getRoomAt(shipMap, wx + 1, wy),
             bottom: getRoomAt(shipMap, wx, wy + 1),
-            left: getRoomAt(shipMap, wx - 1, wy)
+            left: getRoomAt(shipMap, wx - 1, wy),
           };
 
-          const edges: Array<["top" | "right" | "bottom" | "left", boolean]> = [
+          const edges: ["top" | "right" | "bottom" | "left", boolean][] = [
             ["top", !neighbors.top || neighbors.top.id !== room.id],
             ["right", !neighbors.right || neighbors.right.id !== room.id],
             ["bottom", !neighbors.bottom || neighbors.bottom.id !== room.id],
-            ["left", !neighbors.left || neighbors.left.id !== room.id]
+            ["left", !neighbors.left || neighbors.left.id !== room.id],
           ];
 
           edges.forEach(([side, needsWall]) => {
-            if (!needsWall) return;
+            if (!needsWall) {
+              return;
+            }
             const x1 = px;
             const y1 = py;
             const x2 = px + MINI_TILE;
             const y2 = py + MINI_TILE;
-            const wallColor = 0x5b7fa1;
+            const wallColor = 0x5b_7f_a1;
 
             if (side === "top") {
               wallLayer.moveTo(x1, y1).lineTo(x2, y1);
@@ -513,8 +588,12 @@ export default function WidgetShell() {
       const dot = new Graphics();
       const dotSize = isSelf ? 7 : 5;
       dot.circle(px, py, dotSize);
-      dot.fill({ color: isSelf ? 0xffb86b : 0x7cffc4, alpha });
-      dot.stroke({ width: 1.5, color: isSelf ? 0xffd699 : 0xb0ffe0, alpha: alpha * 0.7 });
+      dot.fill({ color: isSelf ? 0xff_b8_6b : 0x7c_ff_c4, alpha });
+      dot.stroke({
+        width: 1.5,
+        color: isSelf ? 0xff_d6_99 : 0xb0_ff_e0,
+        alpha: alpha * 0.7,
+      });
       crewLayer.addChild(dot);
 
       if (!isSelf) {
@@ -523,8 +602,8 @@ export default function WidgetShell() {
           style: {
             fontFamily: "system-ui, sans-serif",
             fontSize: 8,
-            fill: 0xa0accf
-          }
+            fill: 0xa0_ac_cf,
+          },
         });
         label.x = px - label.width / 2;
         label.y = py + dotSize + 3;
@@ -538,13 +617,13 @@ export default function WidgetShell() {
     // circular mask
     const mask = new Graphics();
     mask.circle(CANVAS_SIZE / 2, CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 2);
-    mask.fill({ color: 0xffffff });
+    mask.fill({ color: 0xff_ff_ff });
     stage.addChild(mask);
     world.mask = mask;
 
     stage.addChild(world);
     app.render();
-  }, [pixiReady, shipMap, localPosition, localRoomId, activeCrew, guestId]);
+  }, [pixiReady, shipMap, localPosition, activeCrew, guestId]);
 
   // --- room info ---
   const currentRoom = shipMap.rooms.find((room) => room.id === localRoomId);
@@ -563,13 +642,13 @@ export default function WidgetShell() {
   const onlineCount = activeCrew.filter((m) => m.status === "online").length;
 
   return (
-    <main className="flex items-center justify-center min-h-screen bg-[#080c18]">
-      <div className="w-[360px] bg-[#0f1629] rounded-xl border border-[#1e293b] shadow-2xl overflow-hidden">
+    <main className="flex min-h-screen items-center justify-center bg-[#080c18]">
+      <div className="w-[360px] overflow-hidden rounded-xl border border-[#1e293b] bg-[#0f1629] shadow-2xl">
         {/* Header */}
         <div className="px-4 pt-4 pb-2">
-          <div className="flex items-center justify-between mb-1">
+          <div className="mb-1 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-[#e2e8f0] text-sm font-semibold tracking-wide">
+              <span className="font-semibold text-[#e2e8f0] text-sm tracking-wide">
                 {shipMap.name}
               </span>
               <span className="text-[#64748b] text-xs">
@@ -577,7 +656,7 @@ export default function WidgetShell() {
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${statusDot}`} />
+              <span className={`h-2 w-2 rounded-full ${statusDot}`} />
               <span className="text-[#64748b] text-[10px]">
                 {presenceStatus === "connected"
                   ? "Live"
@@ -587,7 +666,7 @@ export default function WidgetShell() {
               </span>
             </div>
           </div>
-          <div className="text-[#00d9ff] text-xs font-medium">
+          <div className="font-medium text-[#00d9ff] text-xs">
             {currentRoom?.name ?? "Unknown"}
           </div>
         </div>
@@ -595,7 +674,7 @@ export default function WidgetShell() {
         {/* Hearing radius mini-map */}
         <div className="flex justify-center py-3">
           <div
-            className="rounded-full overflow-hidden"
+            className="overflow-hidden rounded-full"
             style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}
           >
             <div ref={canvasRef} />
@@ -605,31 +684,31 @@ export default function WidgetShell() {
         {/* Audio controls */}
         <div className="flex gap-2 px-4 pb-3">
           <button
-            onClick={toggleMute}
-            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
+            className={`flex-1 rounded-lg py-2 font-medium text-xs transition-colors ${
               micEnabled
                 ? "bg-[#1e293b] text-[#e2e8f0] hover:bg-[#273449]"
                 : "bg-red-900/40 text-red-300 hover:bg-red-900/60"
             }`}
+            onClick={toggleMute}
           >
             {micEnabled ? "Mute" : "Unmute"}
           </button>
           <button
-            onClick={toggleDeafen}
-            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
+            className={`flex-1 rounded-lg py-2 font-medium text-xs transition-colors ${
               deafened
                 ? "bg-amber-900/40 text-amber-300 hover:bg-amber-900/60"
                 : "bg-[#1e293b] text-[#e2e8f0] hover:bg-[#273449]"
             }`}
+            onClick={toggleDeafen}
           >
             {deafened ? "Undeafen" : "Deafen"}
           </button>
         </div>
 
         {/* People list */}
-        <div className="border-t border-[#1e293b] px-4 pt-3 pb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[#94a3b8] text-[11px] font-semibold uppercase tracking-wider">
+        <div className="border-[#1e293b] border-t px-4 pt-3 pb-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-semibold text-[#94a3b8] text-[11px] uppercase tracking-wider">
               Hearing range
             </span>
             <span className="text-[#64748b] text-[10px]">
@@ -642,8 +721,8 @@ export default function WidgetShell() {
             <ul className="space-y-1.5">
               {audibleCrew.map((member) => (
                 <li
-                  key={member.id}
                   className="flex items-center justify-between text-xs"
+                  key={member.id}
                 >
                   <span className="text-[#e2e8f0]">{member.name}</span>
                   <span className="text-[#64748b] text-[10px]">

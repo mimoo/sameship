@@ -1,35 +1,35 @@
-import type { CrewMember, DoorTile, ShipMap } from "./types";
+import type { ShipMap } from "./types";
 
 // --- Client → Server messages ---
 
-export type ClientJoinMessage = {
+export interface ClientJoinMessage {
   type: "join";
   userId: string;
   name: string;
   roomId: string;
   x: number;
   y: number;
-};
+}
 
-export type ClientMoveMessage = {
+export interface ClientMoveMessage {
   type: "move";
   userId: string;
   name?: string;
   x: number;
   y: number;
   roomId: string;
-};
+}
 
-export type ClientLeaveMessage = {
+export interface ClientLeaveMessage {
   type: "leave";
   userId: string;
-};
+}
 
-export type ClientDoorToggleMessage = {
+export interface ClientDoorToggleMessage {
   type: "door_toggle";
   userId: string;
   doorId: string;
-};
+}
 
 export type ClientMessage =
   | ClientJoinMessage
@@ -39,7 +39,7 @@ export type ClientMessage =
 
 // --- Server → Client messages ---
 
-export type ServerSnapshotMessage = {
+export interface ServerSnapshotMessage {
   type: "snapshot";
   members: Array<{
     userId: string;
@@ -49,70 +49,70 @@ export type ServerSnapshotMessage = {
     y: number;
   }>;
   map?: ShipMap;
-};
+}
 
-export type ServerMemberJoinedMessage = {
+export interface ServerMemberJoinedMessage {
   type: "member_joined";
   userId: string;
   name: string;
   roomId: string;
   x: number;
   y: number;
-};
+}
 
-export type ServerMemberMovedMessage = {
+export interface ServerMemberMovedMessage {
   type: "member_moved";
   userId: string;
   name?: string;
   roomId: string;
   x: number;
   y: number;
-};
+}
 
-export type ServerMemberLeftMessage = {
+export interface ServerMemberLeftMessage {
   type: "member_left";
   userId: string;
-};
+}
 
-export type ServerDoorStateMessage = {
+export interface ServerDoorStateMessage {
   type: "door_state";
   doorId: string;
   open: boolean;
-};
+}
 
-export type ServerErrorMessage = {
+export interface ServerErrorMessage {
   type: "error";
   message: string;
-};
+}
 
-export type ServerSystemMessage = {
+export interface ServerSystemMessage {
   type: "system";
   message: string;
-};
+}
 
 // Legacy types for backward compat during migration
-export type ServerLegacyJoinMessage = {
+export interface ServerLegacyJoinMessage {
   type: "join";
   userId: string;
   name: string;
   roomId: string;
   x: number;
   y: number;
-};
+}
 
-export type ServerLegacyMoveMessage = {
+export interface ServerLegacyMoveMessage {
   type: "move";
   userId: string;
   name?: string;
   roomId: string;
   x: number;
   y: number;
-};
+}
 
-export type ServerLegacyLeaveMessage = {
+export interface ServerLegacyLeaveMessage {
   type: "leave";
   userId: string;
-};
+}
 
 export type ServerMessage =
   | ServerSnapshotMessage

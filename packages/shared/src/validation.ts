@@ -1,10 +1,10 @@
+import { canTraverseDoor, getRoomAt, isWalkableTile } from "./map";
 import type { ShipMap } from "./types";
-import { canTraverseDoor, getDoorAt, getRoomAt, isWalkableTile } from "./map";
 
-export type MoveValidation = {
+export interface MoveValidation {
   valid: boolean;
   reason?: string;
-};
+}
 
 export const validateMove = (
   map: ShipMap,
@@ -21,7 +21,10 @@ export const validateMove = (
 
   const toRoom = getRoomAt(map, to.x, to.y);
   if (!toRoom) {
-    return { valid: false, reason: "Move rejected: target is outside any room" };
+    return {
+      valid: false,
+      reason: "Move rejected: target is outside any room",
+    };
   }
 
   if (!isWalkableTile(map, to.x, to.y)) {
@@ -30,16 +33,19 @@ export const validateMove = (
 
   const fromRoom = getRoomAt(map, from.x, from.y);
   if (!canTraverseDoor(map, fromRoom, toRoom, from, to)) {
-    return { valid: false, reason: "Move rejected: door is closed or no path between rooms" };
+    return {
+      valid: false,
+      reason: "Move rejected: door is closed or no path between rooms",
+    };
   }
 
   return { valid: true };
 };
 
-export type DoorToggleValidation = {
+export interface DoorToggleValidation {
   valid: boolean;
   reason?: string;
-};
+}
 
 export const validateDoorToggle = (
   map: ShipMap,
@@ -58,7 +64,10 @@ export const validateDoorToggle = (
   );
 
   if (!isAdjacent) {
-    return { valid: false, reason: "Door toggle rejected: not adjacent to door" };
+    return {
+      valid: false,
+      reason: "Door toggle rejected: not adjacent to door",
+    };
   }
 
   return { valid: true };

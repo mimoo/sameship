@@ -1,19 +1,18 @@
 import {
   Assets,
-  Container,
+  type Container,
   Graphics,
-  Rectangle,
   Text,
-  Texture,
-  TilingSprite
+  type Texture,
+  TilingSprite,
 } from "pixi.js";
 import {
+  type DoorTile,
   getDecorAt,
   getDoorAt,
   getMapBounds,
   getRoomAt,
-  type DoorTile,
-  type ShipMap
+  type ShipMap,
 } from "@/lib/map";
 
 // ---- constants ----
@@ -22,9 +21,9 @@ export const TILE_GAP = 1;
 export const TILE_SPAN = TILE_SIZE + TILE_GAP;
 export const PADDING = 14;
 export const WALL_WIDTH = 3;
-export const WALL_COLOR = 0x5b7fa1;
-export const DOOR_COLOR = 0xff9e5c;
-export const HIGHLIGHT_COLOR = 0x6fffe0;
+export const WALL_COLOR = 0x5b_7f_a1;
+export const DOOR_COLOR = 0xff_9e_5c;
+export const HIGHLIGHT_COLOR = 0x6f_ff_e0;
 
 // ---- sprite data URIs ----
 export const SPRITES: Record<string, string> = {
@@ -53,7 +52,7 @@ export const SPRITES: Record<string, string> = {
   server:
     "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%271%27%20width%3D%278%27%20height%3D%2714%27%20fill%3D%27%231a2a45%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%2711%27%20width%3D%276%27%20height%3D%272%27%20fill%3D%27%23ffb86b%27%2F%3E%3C%2Fsvg%3E",
   beacon:
-    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E"
+    "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%20viewBox%3D%270%200%2016%2016%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2716%27%20height%3D%2716%27%20fill%3D%27%230b1220%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%276%27%20height%3D%276%27%20fill%3D%27%234fd6ff%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%237cffc4%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%272%27%20height%3D%272%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E",
 };
 
 // ---- color helpers ----
@@ -67,38 +66,38 @@ export const adjustColor = (color: number, delta: number) => {
 export const getRoomColor = (roomId?: string) => {
   switch (roomId) {
     case "nav":
-      return 0x243a5f;
+      return 0x24_3a_5f;
     case "bridge":
-      return 0x264848;
+      return 0x26_48_48;
     case "comms":
-      return 0x233a60;
+      return 0x23_3a_60;
     case "obs":
-      return 0x223f4b;
+      return 0x22_3f_4b;
     case "commons":
-      return 0x203553;
+      return 0x20_35_53;
     case "lounge":
-      return 0x3a2b22;
+      return 0x3a_2b_22;
     case "lab":
-      return 0x253d4e;
+      return 0x25_3d_4e;
     case "engine":
-      return 0x3f2727;
+      return 0x3f_27_27;
     case "canteen":
-      return 0x3b3120;
+      return 0x3b_31_20;
     case "cargo":
-      return 0x35291f;
+      return 0x35_29_1f;
     case "quarters":
-      return 0x3a2a44;
+      return 0x3a_2a_44;
     case "med":
-      return 0x264239;
+      return 0x26_42_39;
     default:
-      return 0x0f172a;
+      return 0x0f_17_2a;
   }
 };
 
 // ---- coordinate helpers ----
 export const getTilePosition = (x: number, y: number) => ({
   x: PADDING + (x - 1) * TILE_SPAN,
-  y: PADDING + (y - 1) * TILE_SPAN
+  y: PADDING + (y - 1) * TILE_SPAN,
 });
 
 export const screenToTile = (px: number, py: number) => {
@@ -113,15 +112,25 @@ export const getDoorSide = (
   door: DoorTile
 ): "top" | "right" | "bottom" | "left" | null => {
   const room = getRoomAt(map, door.x, door.y);
-  if (!room) return null;
+  if (!room) {
+    return null;
+  }
   const top = getRoomAt(map, door.x, door.y - 1);
   const right = getRoomAt(map, door.x + 1, door.y);
   const bottom = getRoomAt(map, door.x, door.y + 1);
   const left = getRoomAt(map, door.x - 1, door.y);
-  if (top?.id === door.connectsTo) return "top";
-  if (right?.id === door.connectsTo) return "right";
-  if (bottom?.id === door.connectsTo) return "bottom";
-  if (left?.id === door.connectsTo) return "left";
+  if (top?.id === door.connectsTo) {
+    return "top";
+  }
+  if (right?.id === door.connectsTo) {
+    return "right";
+  }
+  if (bottom?.id === door.connectsTo) {
+    return "bottom";
+  }
+  if (left?.id === door.connectsTo) {
+    return "left";
+  }
   return null;
 };
 
@@ -134,7 +143,9 @@ export const getDoorOnEdge = (
   const doorHere = getDoorAt(map, x, y);
   if (doorHere) {
     const sideHere = getDoorSide(map, doorHere);
-    if (sideHere === side) return doorHere;
+    if (sideHere === side) {
+      return doorHere;
+    }
   }
   const offset =
     side === "top"
@@ -147,7 +158,9 @@ export const getDoorOnEdge = (
   const doorThere = getDoorAt(map, x + offset.x, y + offset.y);
   if (doorThere) {
     const sideThere = getDoorSide(map, doorThere);
-    if (sideThere === offset.opposite) return doorThere;
+    if (sideThere === offset.opposite) {
+      return doorThere;
+    }
   }
   return null;
 };
@@ -155,8 +168,12 @@ export const getDoorOnEdge = (
 // ---- texture loading ----
 let _textureCache: Record<string, Texture> | null = null;
 
-export const loadSpriteTextures = async (): Promise<Record<string, Texture>> => {
-  if (_textureCache) return _textureCache;
+export const loadSpriteTextures = async (): Promise<
+  Record<string, Texture>
+> => {
+  if (_textureCache) {
+    return _textureCache;
+  }
   const entries = await Promise.all(
     Object.entries(SPRITES).map(async ([key, uri]) => {
       const texture = (await Assets.load(uri)) as Texture;
@@ -171,9 +188,13 @@ export const loadSpriteTextures = async (): Promise<Record<string, Texture>> => 
 export const getMapPixelSize = (map: ShipMap) => {
   const bounds = getMapBounds(map);
   const width =
-    bounds.width * TILE_SIZE + Math.max(0, bounds.width - 1) * TILE_GAP + PADDING * 2;
+    bounds.width * TILE_SIZE +
+    Math.max(0, bounds.width - 1) * TILE_GAP +
+    PADDING * 2;
   const height =
-    bounds.height * TILE_SIZE + Math.max(0, bounds.height - 1) * TILE_GAP + PADDING * 2;
+    bounds.height * TILE_SIZE +
+    Math.max(0, bounds.height - 1) * TILE_GAP +
+    PADDING * 2;
   return { width, height, bounds };
 };
 
@@ -191,7 +212,9 @@ export const renderFloors = (
       const isChair = decor?.kind === "chair";
       const position = getTilePosition(x, y);
       const baseColor = getRoomColor(room?.id);
-      const color = room ? adjustColor(baseColor, (x + y) % 2 === 0 ? 10 : -6) : baseColor;
+      const color = room
+        ? adjustColor(baseColor, (x + y) % 2 === 0 ? 10 : -6)
+        : baseColor;
 
       const tile = new Graphics();
       tile.rect(0, 0, TILE_SIZE, TILE_SIZE);
@@ -212,27 +235,35 @@ export const renderWalls = (
   for (let y = 1; y <= bounds.height; y += 1) {
     for (let x = 1; x <= bounds.width; x += 1) {
       const room = getRoomAt(map, x, y);
-      if (!room) continue;
+      if (!room) {
+        continue;
+      }
       const position = getTilePosition(x, y);
       const neighbors = {
         top: getRoomAt(map, x, y - 1),
         right: getRoomAt(map, x + 1, y),
         bottom: getRoomAt(map, x, y + 1),
-        left: getRoomAt(map, x - 1, y)
+        left: getRoomAt(map, x - 1, y),
       };
 
-      const edges: Array<["top" | "right" | "bottom" | "left", boolean]> = [
+      const edges: ["top" | "right" | "bottom" | "left", boolean][] = [
         ["top", !neighbors.top || neighbors.top.id !== room.id],
         ["right", !neighbors.right || neighbors.right.id !== room.id],
         ["bottom", !neighbors.bottom || neighbors.bottom.id !== room.id],
-        ["left", !neighbors.left || neighbors.left.id !== room.id]
+        ["left", !neighbors.left || neighbors.left.id !== room.id],
       ];
 
       edges.forEach(([side, needsWall]) => {
-        if (!needsWall) return;
+        if (!needsWall) {
+          return;
+        }
         const door = getDoorOnEdge(map, x, y, side);
-        const color = door ? (door.open ? HIGHLIGHT_COLOR : DOOR_COLOR) : WALL_COLOR;
-        const alpha = door && door.open ? 0.65 : 1;
+        const color = door
+          ? door.open
+            ? HIGHLIGHT_COLOR
+            : DOOR_COLOR
+          : WALL_COLOR;
+        const alpha = door?.open ? 0.65 : 1;
 
         const x1 = position.x;
         const y1 = position.y;
@@ -268,16 +299,40 @@ export const renderWalls = (
         }
 
         if (side === "top") {
-          drawSegment(x1, y1, x2, y1, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
+          drawSegment(
+            x1,
+            y1,
+            x2,
+            y1,
+            door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH
+          );
         }
         if (side === "right") {
-          drawSegment(x2, y1, x2, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
+          drawSegment(
+            x2,
+            y1,
+            x2,
+            y2,
+            door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH
+          );
         }
         if (side === "bottom") {
-          drawSegment(x1, y2, x2, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
+          drawSegment(
+            x1,
+            y2,
+            x2,
+            y2,
+            door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH
+          );
         }
         if (side === "left") {
-          drawSegment(x1, y1, x1, y2, door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH);
+          drawSegment(
+            x1,
+            y1,
+            x1,
+            y2,
+            door ? Math.max(WALL_WIDTH + 1, 4) : WALL_WIDTH
+          );
         }
       });
     }
@@ -287,24 +342,34 @@ export const renderWalls = (
 export const renderDoors = (map: ShipMap, doorLayer: Container) => {
   (map.doors ?? []).forEach((door) => {
     const side = getDoorSide(map, door);
-    if (!side) return;
+    if (!side) {
+      return;
+    }
     const position = getTilePosition(door.x, door.y);
 
     const lightSize = Math.max(8, Math.round(TILE_SIZE * 0.26));
     let lightX = position.x + TILE_SIZE / 2 - lightSize / 2;
     let lightY = position.y + TILE_SIZE / 2 - lightSize / 2;
-    if (side === "top") lightY = position.y + 2;
-    if (side === "bottom") lightY = position.y + TILE_SIZE - lightSize - 2;
-    if (side === "left") lightX = position.x + 2;
-    if (side === "right") lightX = position.x + TILE_SIZE - lightSize - 2;
+    if (side === "top") {
+      lightY = position.y + 2;
+    }
+    if (side === "bottom") {
+      lightY = position.y + TILE_SIZE - lightSize - 2;
+    }
+    if (side === "left") {
+      lightX = position.x + 2;
+    }
+    if (side === "right") {
+      lightX = position.x + TILE_SIZE - lightSize - 2;
+    }
 
     const roomLight = new Graphics();
     roomLight.roundRect(lightX, lightY, lightSize, lightSize, 2);
     roomLight.fill({
       color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-      alpha: 0.9
+      alpha: 0.9,
     });
-    roomLight.stroke({ width: 1.2, color: 0x0b101e, alpha: 0.95 });
+    roomLight.stroke({ width: 1.2, color: 0x0b_10_1e, alpha: 0.95 });
     roomLight.eventMode = "none";
     doorLayer.addChild(roomLight);
   });
@@ -317,7 +382,9 @@ export const renderDecor = (
 ) => {
   (map.decor ?? []).forEach((item) => {
     const texture = textures[item.kind];
-    if (!texture) return;
+    if (!texture) {
+      return;
+    }
     const position = getTilePosition(item.x, item.y);
     const width = item.w * TILE_SIZE + Math.max(0, item.w - 1) * TILE_GAP;
     const height = item.h * TILE_SIZE + Math.max(0, item.h - 1) * TILE_GAP;
@@ -332,10 +399,7 @@ export const renderDecor = (
   });
 };
 
-export const renderRoomLabels = (
-  map: ShipMap,
-  labelLayer: Container
-) => {
+export const renderRoomLabels = (map: ShipMap, labelLayer: Container) => {
   map.rooms.forEach((room) => {
     const cx = room.x + room.w / 2;
     const cy = room.y + room.h / 2;
@@ -345,8 +409,8 @@ export const renderRoomLabels = (
       style: {
         fontFamily: '"Press Start 2P", system-ui',
         fontSize: 6,
-        fill: 0xa0accf
-      }
+        fill: 0xa0_ac_cf,
+      },
     });
     label.x = position.x + TILE_SIZE / 2 - label.width / 2;
     label.y = position.y + TILE_SIZE / 2 - label.height / 2;

@@ -5,8 +5,11 @@ export const GET = async (request: Request) => {
   const identity = searchParams.get("identity");
   const name = searchParams.get("name");
 
-  if (!identity || !name) {
-    return Response.json({ error: "missing_identity_or_name" }, { status: 400 });
+  if (!(identity && name)) {
+    return Response.json(
+      { error: "missing_identity_or_name" },
+      { status: 400 }
+    );
   }
 
   const apiKey = process.env.LIVEKIT_API_KEY;
@@ -14,7 +17,7 @@ export const GET = async (request: Request) => {
   const url = process.env.LIVEKIT_URL;
   const room = process.env.LIVEKIT_ROOM ?? "sameship";
 
-  if (!apiKey || !apiSecret || !url) {
+  if (!(apiKey && apiSecret && url)) {
     return Response.json({ error: "missing_livekit_env" }, { status: 500 });
   }
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Orbitron } from "next/font/google";
 import "./globals.css";
 
 const displayFont = Orbitron({
@@ -30,7 +30,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}>
+      <body
+        className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
+      >
         {children}
       </body>
     </html>

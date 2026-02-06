@@ -1,53 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-import { Application, Container, Graphics, Text } from "pixi.js";
+import type { Texture } from "pixi.js";
+import { Application, Container, Graphics } from "pixi.js";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  getMapBounds,
-  getRoomAt,
-  getDoorAt,
-  getDecorAt,
-  type ShipMap,
+  type Decor,
   type DecorKind,
-  type Room,
   type DoorTile,
-  type Decor
+  getDecorAt,
+  getDoorAt,
+  getRoomAt,
+  type Room,
+  type ShipMap,
 } from "@/lib/map";
 import {
-  TILE_SIZE,
-  TILE_GAP,
-  TILE_SPAN,
-  PADDING,
-  WALL_WIDTH,
-  WALL_COLOR,
-  DOOR_COLOR,
-  HIGHLIGHT_COLOR,
-  adjustColor,
-  getRoomColor,
-  getTilePosition,
-  screenToTile,
-  getDoorSide,
-  getDoorOnEdge,
-  loadSpriteTextures,
   getMapPixelSize,
-  renderFloors,
-  renderWalls,
-  renderDoors,
+  getTilePosition,
+  loadSpriteTextures,
   renderDecor,
-  renderRoomLabels
+  renderDoors,
+  renderFloors,
+  renderRoomLabels,
+  renderWalls,
+  screenToTile,
+  TILE_GAP,
+  TILE_SIZE,
 } from "@/lib/pixi-map-renderer";
-import type { Texture } from "pixi.js";
 
 export type EditorTool = "select" | "room" | "door" | "decor" | "eraser";
 
-export type EditorCanvasProps = {
+export interface EditorCanvasProps {
   map: ShipMap;
   activeTool: EditorTool;
   selectedDecorKind?: DecorKind;
   selectedEntityId?: string | null;
   onSelectEntity?: (id: string | null) => void;
   onMapChange?: (map: ShipMap) => void;
-};
+}
 
 export default function EditorCanvas({
   map,
@@ -55,7 +44,7 @@ export default function EditorCanvas({
   selectedDecorKind,
   selectedEntityId,
   onSelectEntity,
-  onMapChange
+  onMapChange,
 }: EditorCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const appRef = useRef<Application | null>(null);
@@ -78,11 +67,13 @@ export default function EditorCanvas({
   onMapChangeRef.current = onMapChange;
 
   // Drag state for room tool
-  const dragRef = useRef<{ startX: number; startY: number; dragging: boolean }>({
-    startX: 0,
-    startY: 0,
-    dragging: false
-  });
+  const dragRef = useRef<{ startX: number; startY: number; dragging: boolean }>(
+    {
+      startX: 0,
+      startY: 0,
+      dragging: false,
+    }
+  );
   const previewRef = useRef<{ x: number; y: number } | null>(null);
 
   // Initialize Pixi Application once
@@ -96,13 +87,19 @@ export default function EditorCanvas({
         backgroundAlpha: 0,
         antialias: false,
         resolution: window.devicePixelRatio || 1,
-        autoDensity: true
+        autoDensity: true,
       });
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
       if (cancelled) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
-        if (appRef.current === app) appRef.current = null;
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
+        if (appRef.current === app) {
+          appRef.current = null;
+        }
         return;
       }
       if (containerRef.current) {
@@ -125,9 +122,15 @@ export default function EditorCanvas({
     return () => {
       cancelled = true;
       if (initializedRef.current) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
       }
-      if (appRef.current === app) appRef.current = null;
+      if (appRef.current === app) {
+        appRef.current = null;
+      }
     };
   }, []);
 
@@ -140,13 +143,19 @@ export default function EditorCanvas({
     ): { type: "room" | "door" | "decor"; id: string } | null => {
       // Doors first (most specific)
       const door = getDoorAt(m, tx, ty);
-      if (door) return { type: "door", id: door.id };
+      if (door) {
+        return { type: "door", id: door.id };
+      }
       // Decor next
       const decor = getDecorAt(m, tx, ty);
-      if (decor) return { type: "decor", id: decor.id };
+      if (decor) {
+        return { type: "decor", id: decor.id };
+      }
       // Room last
       const room = getRoomAt(m, tx, ty);
-      if (room) return { type: "room", id: room.id };
+      if (room) {
+        return { type: "room", id: room.id };
+      }
       return null;
     },
     []
@@ -154,7 +163,9 @@ export default function EditorCanvas({
 
   // Render the map
   useEffect(() => {
-    if (!ready || !appRef.current || !texturesRef.current) return;
+    if (!(ready && appRef.current && texturesRef.current)) {
+      return;
+    }
 
     const app = appRef.current;
     const textures = texturesRef.current;
@@ -191,7 +202,7 @@ export default function EditorCanvas({
       for (let x = 1; x <= bounds.width; x += 1) {
         const pos = getTilePosition(x, y);
         gridLayer.rect(pos.x, pos.y, TILE_SIZE, TILE_SIZE);
-        gridLayer.stroke({ width: 0.5, color: 0x4fd6ff });
+        gridLayer.stroke({ width: 0.5, color: 0x4f_d6_ff });
       }
     }
 
@@ -208,13 +219,13 @@ export default function EditorCanvas({
         const w = room.w * TILE_SIZE + Math.max(0, room.w - 1) * TILE_GAP;
         const h = room.h * TILE_SIZE + Math.max(0, room.h - 1) * TILE_GAP;
         selectionLayer.rect(tl.x - 2, tl.y - 2, w + 4, h + 4);
-        selectionLayer.stroke({ width: 2, color: 0x4fd6ff });
+        selectionLayer.stroke({ width: 2, color: 0x4f_d6_ff });
       }
       const door = (map.doors ?? []).find((d) => d.id === selectedEntityId);
       if (door) {
         const pos = getTilePosition(door.x, door.y);
         selectionLayer.rect(pos.x - 2, pos.y - 2, TILE_SIZE + 4, TILE_SIZE + 4);
-        selectionLayer.stroke({ width: 2, color: 0x4fd6ff });
+        selectionLayer.stroke({ width: 2, color: 0x4f_d6_ff });
       }
       const decor = (map.decor ?? []).find((d) => d.id === selectedEntityId);
       if (decor) {
@@ -222,13 +233,13 @@ export default function EditorCanvas({
         const w = decor.w * TILE_SIZE + Math.max(0, decor.w - 1) * TILE_GAP;
         const h = decor.h * TILE_SIZE + Math.max(0, decor.h - 1) * TILE_GAP;
         selectionLayer.rect(pos.x - 2, pos.y - 2, w + 4, h + 4);
-        selectionLayer.stroke({ width: 2, color: 0x4fd6ff });
+        selectionLayer.stroke({ width: 2, color: 0x4f_d6_ff });
       }
     }
 
     // Interaction overlay (transparent, captures all pointer events)
     interactionLayer.rect(0, 0, width, height);
-    interactionLayer.fill({ color: 0x000000, alpha: 0.001 });
+    interactionLayer.fill({ color: 0x00_00_00, alpha: 0.001 });
     interactionLayer.eventMode = "static";
     interactionLayer.cursor = activeTool === "select" ? "default" : "crosshair";
 
@@ -256,7 +267,9 @@ export default function EditorCanvas({
       if (tool === "door") {
         // Place a door on a room edge tile
         const room = getRoomAt(m, tile.x, tile.y);
-        if (!room) return;
+        if (!room) {
+          return;
+        }
         // Determine which edge this tile is on and which room is adjacent
         const sides: Array<{
           side: "top" | "bottom" | "left" | "right";
@@ -266,25 +279,27 @@ export default function EditorCanvas({
           { side: "top", nx: tile.x, ny: tile.y - 1 },
           { side: "bottom", nx: tile.x, ny: tile.y + 1 },
           { side: "left", nx: tile.x - 1, ny: tile.y },
-          { side: "right", nx: tile.x + 1, ny: tile.y }
+          { side: "right", nx: tile.x + 1, ny: tile.y },
         ];
         for (const { nx, ny } of sides) {
           const neighbor = getRoomAt(m, nx, ny);
           if (neighbor && neighbor.id !== room.id) {
             // Check if there's already a door here
             const existing = getDoorAt(m, tile.x, tile.y);
-            if (existing) return;
+            if (existing) {
+              return;
+            }
             const newDoor: DoorTile = {
               id: `door-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               x: tile.x,
               y: tile.y,
               roomId: room.id,
               connectsTo: neighbor.id,
-              open: true
+              open: true,
             };
             const newMap: ShipMap = {
               ...m,
-              doors: [...(m.doors ?? []), newDoor]
+              doors: [...(m.doors ?? []), newDoor],
             };
             onMapChangeRef.current?.(newMap);
             return;
@@ -295,9 +310,13 @@ export default function EditorCanvas({
 
       if (tool === "decor") {
         const room = getRoomAt(m, tile.x, tile.y);
-        if (!room) return;
+        if (!room) {
+          return;
+        }
         const existing = getDecorAt(m, tile.x, tile.y);
-        if (existing) return;
+        if (existing) {
+          return;
+        }
         const kind = decorKindRef.current ?? "crate";
         const newDecor: Decor = {
           id: `decor-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -306,11 +325,11 @@ export default function EditorCanvas({
           y: tile.y,
           w: 1,
           h: 1,
-          walkable: kind === "chair" || kind === "beacon" || kind === "window"
+          walkable: kind === "chair" || kind === "beacon" || kind === "window",
         };
         const newMap: ShipMap = {
           ...m,
-          decor: [...(m.decor ?? []), newDecor]
+          decor: [...(m.decor ?? []), newDecor],
         };
         onMapChangeRef.current?.(newMap);
         return;
@@ -321,7 +340,7 @@ export default function EditorCanvas({
         if (door) {
           onMapChangeRef.current?.({
             ...m,
-            doors: (m.doors ?? []).filter((d) => d.id !== door.id)
+            doors: (m.doors ?? []).filter((d) => d.id !== door.id),
           });
           return;
         }
@@ -329,7 +348,7 @@ export default function EditorCanvas({
         if (decor) {
           onMapChangeRef.current?.({
             ...m,
-            decor: (m.decor ?? []).filter((d) => d.id !== decor.id)
+            decor: (m.decor ?? []).filter((d) => d.id !== decor.id),
           });
           return;
         }
@@ -349,7 +368,7 @@ export default function EditorCanvas({
                   d.y >= room.y &&
                   d.y < room.y + room.h
                 )
-            )
+            ),
           });
           onSelectRef.current?.(null);
           return;
@@ -375,19 +394,23 @@ export default function EditorCanvas({
       const w = (x2 - x1 + 1) * TILE_SIZE + Math.max(0, x2 - x1) * TILE_GAP;
       const h = (y2 - y1 + 1) * TILE_SIZE + Math.max(0, y2 - y1) * TILE_GAP;
       previewLayer.rect(tl.x, tl.y, w, h);
-      previewLayer.fill({ color: 0x4fd6ff, alpha: 0.15 });
-      previewLayer.stroke({ width: 2, color: 0x4fd6ff, alpha: 0.6 });
+      previewLayer.fill({ color: 0x4f_d6_ff, alpha: 0.15 });
+      previewLayer.stroke({ width: 2, color: 0x4f_d6_ff, alpha: 0.6 });
       app.render();
     });
 
     interactionLayer.on("pointerup", () => {
       const drag = dragRef.current;
-      if (!drag.dragging) return;
+      if (!drag.dragging) {
+        return;
+      }
       drag.dragging = false;
       previewLayer.clear();
 
       const cur = previewRef.current;
-      if (!cur) return;
+      if (!cur) {
+        return;
+      }
       const m = mapRef.current;
       const x = Math.min(drag.startX, cur.x);
       const y = Math.min(drag.startY, cur.y);
@@ -401,11 +424,11 @@ export default function EditorCanvas({
         x,
         y,
         w,
-        h
+        h,
       };
       const newMap: ShipMap = {
         ...m,
-        rooms: [...m.rooms, newRoom]
+        rooms: [...m.rooms, newRoom],
       };
       onMapChangeRef.current?.(newMap);
       onSelectRef.current?.(newRoom.id);
@@ -433,7 +456,14 @@ export default function EditorCanvas({
   }, [map, activeTool, selectedEntityId, ready, findEntityAt]);
 
   return (
-    <div style={{ overflow: "auto", background: "#0a0e1a", borderRadius: 8, border: "1px solid rgba(82, 214, 255, 0.15)" }}>
+    <div
+      style={{
+        overflow: "auto",
+        background: "#0a0e1a",
+        borderRadius: 8,
+        border: "1px solid rgba(82, 214, 255, 0.15)",
+      }}
+    >
       <div ref={containerRef} />
     </div>
   );

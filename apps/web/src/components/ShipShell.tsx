@@ -1,33 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AudioHud from "@/components/AudioHud";
+import CallsignBadge from "@/components/CallsignBadge";
+import CrewList from "@/components/CrewList";
+import HearingLists from "@/components/HearingLists";
+import ShipMapView from "@/components/ShipMap";
+import { ensureGuestId, getCallsign } from "@/lib/guest";
 import {
+  type CrewMember,
   canTraverseDoor,
   demoCrew,
   demoMap,
-  getSpawnPosition,
   getHearingVolume,
   getRoomAt,
-  isWalkableTile,
+  getSpawnPosition,
   isAudible,
+  isWalkableTile,
   mapFromApi,
-  type CrewMember,
-  type ShipMap
+  type ShipMap,
 } from "@/lib/map";
-import { ensureGuestId, getCallsign } from "@/lib/guest";
-import AudioHud from "@/components/AudioHud";
-import CrewList from "@/components/CrewList";
-import ShipMapView from "@/components/ShipMap";
-import CallsignBadge from "@/components/CallsignBadge";
-import HearingLists from "@/components/HearingLists";
 
 const LOCAL_MAP_KEY = "sameship:map";
 
 const readStoredMap = () => {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   const stored = window.localStorage.getItem(LOCAL_MAP_KEY);
-  if (!stored) return null;
+  if (!stored) {
+    return null;
+  }
   try {
     return JSON.parse(stored) as ShipMap;
   } catch {
@@ -36,7 +40,9 @@ const readStoredMap = () => {
 };
 
 const writeStoredMap = (map: ShipMap) => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   window.localStorage.setItem(LOCAL_MAP_KEY, JSON.stringify(map));
 };
 
@@ -61,7 +67,7 @@ export default function ShipShell() {
   const [localRoomId, setLocalRoomId] = useState(initialSpawn.roomId);
   const [localPosition, setLocalPosition] = useState({
     x: initialSpawn.x,
-    y: initialSpawn.y
+    y: initialSpawn.y,
   });
 
   const socketRef = useRef<WebSocket | null>(null);
@@ -70,7 +76,7 @@ export default function ShipShell() {
   const confirmedPosRef = useRef<{ x: number; y: number; roomId: string }>({
     x: initialSpawn.x,
     y: initialSpawn.y,
-    roomId: initialSpawn.roomId
+    roomId: initialSpawn.roomId,
   });
   const npcAudioRef = useRef<{
     ctx: AudioContext;
@@ -87,7 +93,9 @@ export default function ShipShell() {
       const stored = readStoredMap();
       try {
         const res = await fetch("/api/map/active");
-        if (!res.ok) throw new Error("map_fetch_failed");
+        if (!res.ok) {
+          throw new Error("map_fetch_failed");
+        }
         const data = await res.json();
         if (data?.warning === "db_unavailable" && stored) {
           setShipMap(mapFromApi(stored));
@@ -96,7 +104,9 @@ export default function ShipShell() {
         const nextMap = data?.map ? mapFromApi(data.map) : null;
         if (nextMap) {
           setShipMap(nextMap);
-          if (!data?.warning) writeStoredMap(nextMap);
+          if (!data?.warning) {
+            writeStoredMap(nextMap);
+          }
           return;
         }
       } catch {
@@ -130,14 +140,20 @@ export default function ShipShell() {
   }, [localRoomId, localPosition]);
 
   const armNpcAudio = useCallback(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
     if (!npcAudioRef.current) {
       const AudioContextCtor =
-        window.AudioContext || (window as typeof window & { webkitAudioContext?: AudioContext }).webkitAudioContext;
-      if (!AudioContextCtor) return;
+        window.AudioContext ||
+        (window as typeof window & { webkitAudioContext?: AudioContext })
+          .webkitAudioContext;
+      if (!AudioContextCtor) {
+        return;
+      }
       npcAudioRef.current = {
         ctx: new AudioContextCtor(),
-        nodes: new Map()
+        nodes: new Map(),
       };
     }
     if (npcAudioRef.current.ctx.state === "suspended") {
@@ -146,7 +162,9 @@ export default function ShipShell() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
     window.localStorage.setItem(
       "sameship:local",
       JSON.stringify({
@@ -154,7 +172,7 @@ export default function ShipShell() {
         name: callsign,
         roomId: localRoomId,
         x: localPosition.x,
-        y: localPosition.y
+        y: localPosition.y,
       })
     );
   }, [callsign, guestId, localPosition.x, localPosition.y, localRoomId]);
@@ -171,7 +189,9 @@ export default function ShipShell() {
   };
 
   useEffect(() => {
-    if (!callsign || !guestId) return;
+    if (!(callsign && guestId)) {
+      return;
+    }
 
     setPresenceStatus("connecting");
     const ws = new WebSocket(getPresenceUrl());
@@ -185,7 +205,7 @@ export default function ShipShell() {
         name: callsign,
         roomId: localRoomRef.current,
         x: localPositionRef.current.x,
-        y: localPositionRef.current.y
+        y: localPositionRef.current.y,
       };
       ws.send(JSON.stringify(joinMessage));
       upsertCrew({
@@ -194,7 +214,7 @@ export default function ShipShell() {
         status: "online",
         roomId: localRoomRef.current,
         x: localPositionRef.current.x,
-        y: localPositionRef.current.y
+        y: localPositionRef.current.y,
       });
     };
 
@@ -204,14 +224,22 @@ export default function ShipShell() {
 
         if (payload.type === "snapshot" && Array.isArray(payload.members)) {
           setCrew(
-            payload.members.map((member: { userId: string; name: string; roomId: string; x: number; y: number }) => ({
-              id: member.userId,
-              name: member.name,
-              status: "online",
-              roomId: member.roomId,
-              x: member.x,
-              y: member.y
-            }))
+            payload.members.map(
+              (member: {
+                userId: string;
+                name: string;
+                roomId: string;
+                x: number;
+                y: number;
+              }) => ({
+                id: member.userId,
+                name: member.name,
+                status: "online",
+                roomId: member.roomId,
+                x: member.x,
+                y: member.y,
+              })
+            )
           );
           if (payload.map) {
             setShipMap(mapFromApi(payload.map));
@@ -219,21 +247,24 @@ export default function ShipShell() {
           return;
         }
 
-        if (payload.type === "member_joined" || payload.type === "member_moved") {
+        if (
+          payload.type === "member_joined" ||
+          payload.type === "member_moved"
+        ) {
           upsertCrew({
             id: payload.userId,
             name: payload.name ?? payload.userId,
             status: "online",
             roomId: payload.roomId,
             x: payload.x,
-            y: payload.y
+            y: payload.y,
           });
           // Track server-confirmed position for our own user
           if (payload.userId === guestId) {
             confirmedPosRef.current = {
               x: payload.x,
               y: payload.y,
-              roomId: payload.roomId
+              roomId: payload.roomId,
             };
           }
           return;
@@ -251,7 +282,7 @@ export default function ShipShell() {
               (door.doorId ?? door.id) === payload.doorId
                 ? { ...door, open: payload.open }
                 : door
-            )
+            ),
           }));
           return;
         }
@@ -274,7 +305,7 @@ export default function ShipShell() {
             status: "online",
             roomId: payload.roomId,
             x: payload.x,
-            y: payload.y
+            y: payload.y,
           });
         }
 
@@ -300,15 +331,20 @@ export default function ShipShell() {
       }
       ws.close();
     };
-  }, [callsign, guestId]);
+  }, [callsign, guestId, removeCrew, upsertCrew]);
 
   useEffect(() => {
     const handleUnload = () => {
-      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      if (
+        !socketRef.current ||
+        socketRef.current.readyState !== WebSocket.OPEN
+      ) {
+        return;
+      }
       socketRef.current.send(
         JSON.stringify({
           type: "leave",
-          userId: guestId
+          userId: guestId,
         })
       );
     };
@@ -331,7 +367,7 @@ export default function ShipShell() {
             userId: guestId,
             name: callsign,
             roomId,
-            ...position
+            ...position,
           })
         );
       }
@@ -354,9 +390,15 @@ export default function ShipShell() {
     (x: number, y: number, roomId: string) => {
       const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
       const nextRoom = getRoomAt(shipMap, x, y);
-      if (!currentRoom || !nextRoom) return;
-      if (currentRoom.id !== nextRoom.id) return;
-      if (!isWalkableTile(shipMap, x, y)) return;
+      if (!(currentRoom && nextRoom)) {
+        return;
+      }
+      if (currentRoom.id !== nextRoom.id) {
+        return;
+      }
+      if (!isWalkableTile(shipMap, x, y)) {
+        return;
+      }
       armNpcAudio();
       moveTo(x, y, roomId);
     },
@@ -368,46 +410,76 @@ export default function ShipShell() {
       const next = { x: localPosition.x + dx, y: localPosition.y + dy };
       const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
       const nextRoom = getRoomAt(shipMap, next.x, next.y);
-      if (!currentRoom || !nextRoom) return;
-      if (!isWalkableTile(shipMap, next.x, next.y)) return;
-      if (!canTraverseDoor(shipMap, currentRoom, nextRoom, localPosition, next)) return;
+      if (!(currentRoom && nextRoom)) {
+        return;
+      }
+      if (!isWalkableTile(shipMap, next.x, next.y)) {
+        return;
+      }
+      if (
+        !canTraverseDoor(shipMap, currentRoom, nextRoom, localPosition, next)
+      ) {
+        return;
+      }
       armNpcAudio();
       moveTo(next.x, next.y, nextRoom.id);
     },
-    [armNpcAudio, localPosition.x, localPosition.y, moveTo, shipMap]
+    [
+      armNpcAudio,
+      localPosition.x,
+      localPosition.y,
+      moveTo,
+      shipMap,
+      localPosition,
+    ]
   );
 
-  const toggleDoorById = useCallback((doorId: string) => {
-    armNpcAudio();
-    if (
-      socketRef.current &&
-      socketRef.current.readyState === WebSocket.OPEN &&
-      guestId
-    ) {
-      socketRef.current.send(
-        JSON.stringify({
-          type: "door_toggle",
-          userId: guestId,
-          doorId
-        })
-      );
-    }
-  }, [armNpcAudio, guestId]);
+  const toggleDoorById = useCallback(
+    (doorId: string) => {
+      armNpcAudio();
+      if (
+        socketRef.current &&
+        socketRef.current.readyState === WebSocket.OPEN &&
+        guestId
+      ) {
+        socketRef.current.send(
+          JSON.stringify({
+            type: "door_toggle",
+            userId: guestId,
+            doorId,
+          })
+        );
+      }
+    },
+    [armNpcAudio, guestId]
+  );
 
   const toggleNearbyDoor = useCallback(() => {
     armNpcAudio();
     const doors = shipMap.doors ?? [];
     const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
-    if (!currentRoom) return;
+    if (!currentRoom) {
+      return;
+    }
     const nearby = doors.find(
       (door) =>
-        (door.roomId === currentRoom.id || door.connectsTo === currentRoom.id) &&
-        Math.abs(door.x - localPosition.x) + Math.abs(door.y - localPosition.y) <= 1
+        (door.roomId === currentRoom.id ||
+          door.connectsTo === currentRoom.id) &&
+        Math.abs(door.x - localPosition.x) +
+          Math.abs(door.y - localPosition.y) <=
+          1
     );
     if (nearby) {
       toggleDoorById(nearby.doorId ?? nearby.id);
     }
-  }, [armNpcAudio, localPosition.x, localPosition.y, shipMap.doors, toggleDoorById]);
+  }, [
+    armNpcAudio,
+    localPosition.x,
+    localPosition.y,
+    shipMap.doors,
+    toggleDoorById,
+    shipMap,
+  ]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -447,29 +519,47 @@ export default function ShipShell() {
 
   const activeCrew = useMemo(() => {
     const npcCrew = demoCrew;
-    if (!callsign || !guestId) return [...npcCrew, ...crew];
+    if (!(callsign && guestId)) {
+      return [...npcCrew, ...crew];
+    }
     const localMember = {
       id: guestId,
       name: callsign,
       status: "online" as const,
       roomId: localRoomId,
       x: localPosition.x,
-      y: localPosition.y
+      y: localPosition.y,
     };
     const npcIds = new Set(npcCrew.map((member) => member.id));
-    const others = crew.filter((member) => member.id !== guestId && !npcIds.has(member.id));
+    const others = crew.filter(
+      (member) => member.id !== guestId && !npcIds.has(member.id)
+    );
     return [localMember, ...npcCrew, ...others];
   }, [callsign, crew, guestId, localPosition.x, localPosition.y, localRoomId]);
 
   const audibleCrew = useMemo(() => {
-    if (!guestId) return [];
-    const local = { roomId: localRoomId, x: localPosition.x, y: localPosition.y };
+    if (!guestId) {
+      return [];
+    }
+    const local = {
+      roomId: localRoomId,
+      x: localPosition.x,
+      y: localPosition.y,
+    };
     const others = activeCrew.filter((member) => member.id !== guestId);
     return others.filter((member) => isAudible(shipMap, local, member));
-  }, [activeCrew, guestId, localRoomId, localPosition.x, localPosition.y, shipMap]);
+  }, [
+    activeCrew,
+    guestId,
+    localRoomId,
+    localPosition.x,
+    localPosition.y,
+    shipMap,
+  ]);
 
   const currentRoomName = useMemo(
-    () => shipMap.rooms.find((room) => room.id === localRoomId)?.name ?? "Unknown",
+    () =>
+      shipMap.rooms.find((room) => room.id === localRoomId)?.name ?? "Unknown",
     [localRoomId, shipMap.rooms]
   );
 
@@ -490,22 +580,37 @@ export default function ShipShell() {
 
   const isNearDoor = useMemo(() => {
     const currentRoom = getRoomAt(shipMap, localPosition.x, localPosition.y);
-    if (!currentRoom) return false;
+    if (!currentRoom) {
+      return false;
+    }
     return (shipMap.doors ?? []).some(
       (door) =>
-        (door.roomId === currentRoom.id || door.connectsTo === currentRoom.id) &&
-        Math.abs(door.x - localPosition.x) + Math.abs(door.y - localPosition.y) <= 1
+        (door.roomId === currentRoom.id ||
+          door.connectsTo === currentRoom.id) &&
+        Math.abs(door.x - localPosition.x) +
+          Math.abs(door.y - localPosition.y) <=
+          1
     );
   }, [localPosition.x, localPosition.y, shipMap]);
 
   const updateNpcAudio = useCallback(() => {
     const audio = npcAudioRef.current;
-    if (!audio) return;
-    const local = { roomId: localRoomId, x: localPosition.x, y: localPosition.y };
-    const npcMembers = activeCrew.filter((member) => member.id.startsWith("npc-"));
+    if (!audio) {
+      return;
+    }
+    const local = {
+      roomId: localRoomId,
+      x: localPosition.x,
+      y: localPosition.y,
+    };
+    const npcMembers = activeCrew.filter((member) =>
+      member.id.startsWith("npc-")
+    );
     const activeIds = new Set(npcMembers.map((member) => member.id));
     const audioStateRaw =
-      typeof window !== "undefined" ? window.localStorage.getItem("sameship:audio") : null;
+      typeof window !== "undefined"
+        ? window.localStorage.getItem("sameship:audio")
+        : null;
     let isDeafened = false;
     if (audioStateRaw) {
       try {
@@ -516,13 +621,20 @@ export default function ShipShell() {
       }
     }
 
-    const profiles: Record<string, { type: OscillatorType; frequency: number; gain: number }> = {
+    const profiles: Record<
+      string,
+      { type: OscillatorType; frequency: number; gain: number }
+    > = {
       "npc-meeting": { type: "sine", frequency: 420, gain: 0.08 },
-      "npc-commons": { type: "triangle", frequency: 220, gain: 0.12 }
+      "npc-commons": { type: "triangle", frequency: 220, gain: 0.12 },
     };
 
     npcMembers.forEach((member) => {
-      const profile = profiles[member.id] ?? { type: "sine", frequency: 320, gain: 0.08 };
+      const profile = profiles[member.id] ?? {
+        type: "sine",
+        frequency: 320,
+        gain: 0.08,
+      };
       let node = audio.nodes.get(member.id);
       if (!node) {
         const osc = audio.ctx.createOscillator();
@@ -555,7 +667,9 @@ export default function ShipShell() {
   useEffect(() => {
     return () => {
       const audio = npcAudioRef.current;
-      if (!audio) return;
+      if (!audio) {
+        return;
+      }
       audio.nodes.forEach((node) => {
         try {
           node.osc.stop();
@@ -583,7 +697,9 @@ export default function ShipShell() {
         : "Offline";
 
   const launchWidget = useCallback(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
     const widget = window.open(
       "/widget",
       "sameship-widget",
@@ -600,23 +716,29 @@ export default function ShipShell() {
     <main className="app-shell">
       <header className="panel app-header">
         <div className="brand-block">
-          <span className="text-[0.6rem] uppercase tracking-[0.4em] text-[#b5c0e6]">Sameship</span>
-          <h1 className="deck-title font-[family-name:var(--font-display)]">{shipMap.name}</h1>
-          <p className="deck-meta m-0 text-sm text-[#b5c0e6]">
+          <span className="text-[#b5c0e6] text-[0.6rem] uppercase tracking-[0.4em]">
+            Sameship
+          </span>
+          <h1 className="deck-title font-[family-name:var(--font-display)]">
+            {shipMap.name}
+          </h1>
+          <p className="deck-meta m-0 text-[#b5c0e6] text-sm">
             {shipMap.rooms.length} rooms &middot; {activeCrew.length} online
           </p>
         </div>
-        <div className="header-status flex items-center gap-2.5 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#0a0f1a]/80 px-2.5 py-1.5 text-[0.65rem] text-[#b5c0e6]">
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${presenceColor}`} />
+        <div className="header-status flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#0a0f1a]/80 px-2.5 py-1.5 text-[#b5c0e6] text-[0.65rem]">
+            <span
+              className={`inline-block h-1.5 w-1.5 rounded-full ${presenceColor}`}
+            />
             {presenceLabel}
           </span>
           <CallsignBadge />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/20 bg-[#0a0f1a]/60 px-2.5 py-1.5 text-[0.65rem] text-[#b5c0e6]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/20 bg-[#0a0f1a]/60 px-2.5 py-1.5 text-[#b5c0e6] text-[0.65rem]">
             Room: {currentRoomName}
           </span>
         </div>
-        <div className="header-actions flex gap-2 flex-wrap">
+        <div className="header-actions flex flex-wrap gap-2">
           <Link className="button primary text-sm" href="/editor">
             Edit ship map
           </Link>
@@ -632,18 +754,18 @@ export default function ShipShell() {
       <section className="panel map-panel">
         <div className="panel-header">
           <span className="panel-title">Ship map</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[#f6f8ff] text-[0.65rem]">
             {activeCrew.length} crew
           </span>
         </div>
         <ShipMapView
-          map={shipMap}
           crew={activeCrew}
           localId={guestId}
-          localRoomId={localRoomId}
           localPosition={localPosition}
-          onTileSelect={handleTileSelect}
+          localRoomId={localRoomId}
+          map={shipMap}
           onDoorToggle={toggleDoorById}
+          onTileSelect={handleTileSelect}
         />
       </section>
 
@@ -653,22 +775,34 @@ export default function ShipShell() {
         </div>
         <div className="status-grid">
           <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Position</span>
-            <strong className="mt-1 block text-sm text-[#f6f8ff]">
+            <span className="text-[#b5c0e6] text-[0.65rem] uppercase tracking-[0.2em]">
+              Position
+            </span>
+            <strong className="mt-1 block text-[#f6f8ff] text-sm">
               Grid {localPosition.x}, {localPosition.y}
             </strong>
-            <span className="text-xs text-[#b5c0e6]">Room {currentRoomName}</span>
+            <span className="text-[#b5c0e6] text-xs">
+              Room {currentRoomName}
+            </span>
           </div>
           <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Movement</span>
-            <span className="mt-1 block text-xs text-[#b5c0e6]">
+            <span className="text-[#b5c0e6] text-[0.65rem] uppercase tracking-[0.2em]">
+              Movement
+            </span>
+            <span className="mt-1 block text-[#b5c0e6] text-xs">
               {hasMoved ? "WASD active." : "Use WASD / Arrow keys to move."}
             </span>
           </div>
           <div className="rounded-xl border border-[#00d9ff]/15 bg-[#0c1222]/75 p-3">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#b5c0e6]">Doors</span>
-            <span className={`mt-1 block text-xs ${isNearDoor ? "text-[#00ffcc]" : "text-[#b5c0e6]"}`}>
-              {isNearDoor ? "Press E to toggle nearby doors." : "No doors in reach."}
+            <span className="text-[#b5c0e6] text-[0.65rem] uppercase tracking-[0.2em]">
+              Doors
+            </span>
+            <span
+              className={`mt-1 block text-xs ${isNearDoor ? "text-[#00ffcc]" : "text-[#b5c0e6]"}`}
+            >
+              {isNearDoor
+                ? "Press E to toggle nearby doors."
+                : "No doors in reach."}
             </span>
           </div>
         </div>
@@ -680,30 +814,32 @@ export default function ShipShell() {
             <span className="panel-title">Audio</span>
           </div>
           <AudioHud
-            map={shipMap}
             crew={activeCrew}
-            localRoomId={localRoomId}
             localPosition={localPosition}
+            localRoomId={localRoomId}
+            map={shipMap}
           />
         </div>
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Hearing</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[#f6f8ff] text-[0.65rem]">
               {audibleCrew.length} in range
             </span>
           </div>
-          <p className="hearing-note mb-3 text-xs leading-relaxed text-[#b5c0e6]">{hearingNote}</p>
-          <HearingLists map={shipMap} audible={audibleCrew} />
+          <p className="hearing-note mb-3 text-[#b5c0e6] text-xs leading-relaxed">
+            {hearingNote}
+          </p>
+          <HearingLists audible={audibleCrew} map={shipMap} />
         </div>
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Crew roster</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[0.65rem] text-[#f6f8ff]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d9ff]/25 bg-[#00d9ff]/10 px-2.5 py-1 text-[#f6f8ff] text-[0.65rem]">
               {activeCrew.length} online
             </span>
           </div>
-          <CrewList map={shipMap} crew={activeCrew} />
+          <CrewList crew={activeCrew} map={shipMap} />
         </div>
       </aside>
     </main>

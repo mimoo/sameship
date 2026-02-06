@@ -1,6 +1,6 @@
 export type RoomType = "OPEN" | "PRIVATE" | "ALL_HANDS";
 
-export type Room = {
+export interface Room {
   id: string;
   name: string;
   type: RoomType;
@@ -9,9 +9,9 @@ export type Room = {
   w: number;
   h: number;
   doorClosed?: boolean;
-};
+}
 
-export type DoorTile = {
+export interface DoorTile {
   id: string;
   doorId?: string;
   x: number;
@@ -19,7 +19,7 @@ export type DoorTile = {
   roomId: string;
   connectsTo: string;
   open: boolean;
-};
+}
 
 export type DecorKind =
   | "desk"
@@ -38,7 +38,7 @@ export type DecorKind =
   | "server"
   | "beacon";
 
-export type Decor = {
+export interface Decor {
   id: string;
   kind: DecorKind;
   x: number;
@@ -46,21 +46,21 @@ export type Decor = {
   w: number;
   h: number;
   walkable: boolean;
-};
+}
 
-export type ShipMap = {
+export interface ShipMap {
   id: string;
   name: string;
   rooms: Room[];
   doors?: DoorTile[];
   decor?: Decor[];
-};
+}
 
-export type CrewMember = {
+export interface CrewMember {
   id: string;
   name: string;
   status: "online" | "away" | "offline";
   roomId: string;
   x: number;
   y: number;
-};
+}

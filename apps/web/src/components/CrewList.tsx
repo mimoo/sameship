@@ -1,11 +1,11 @@
 "use client";
 
-import { type CrewMember, type ShipMap, demoCrew } from "@/lib/map";
+import { type CrewMember, demoCrew, type ShipMap } from "@/lib/map";
 
-type CrewListProps = {
+interface CrewListProps {
   map: ShipMap;
   crew?: CrewMember[];
-};
+}
 
 export default function CrewList({ map, crew }: CrewListProps) {
   const list = crew && crew.length > 0 ? crew : demoCrew;
@@ -14,8 +14,8 @@ export default function CrewList({ map, crew }: CrewListProps) {
     <div className="crew-list grid gap-2">
       {list.map((member) => (
         <div
-          key={member.id}
           className="crew-card flex items-center justify-between rounded-lg border border-[#00d9ff]/15 bg-[#0e1628]/80 px-3 py-2.5"
+          key={member.id}
         >
           <div className="flex items-center gap-2.5">
             <span
@@ -27,9 +27,11 @@ export default function CrewList({ map, crew }: CrewListProps) {
                     : "bg-[#b5c0e6]/40"
               }`}
             />
-            <span className="text-sm font-medium text-[#f6f8ff]">{member.name}</span>
+            <span className="font-medium text-[#f6f8ff] text-sm">
+              {member.name}
+            </span>
           </div>
-          <span className="rounded-full border border-[#00d9ff]/20 bg-[#0a0f1a]/60 px-2 py-1 text-[0.65rem] text-[#b5c0e6]">
+          <span className="rounded-full border border-[#00d9ff]/20 bg-[#0a0f1a]/60 px-2 py-1 text-[#b5c0e6] text-[0.65rem]">
             {roomLookup.get(member.roomId)}
           </span>
         </div>

@@ -1,22 +1,24 @@
-import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
-import type { ShipMap, ClientMessage } from "@sameship/shared";
-import { validateMove, validateDoorToggle, getRoomAt } from "@sameship/shared";
+import type { ClientMessage, ShipMap } from "@sameship/shared";
+import { getRoomAt, validateDoorToggle, validateMove } from "@sameship/shared";
+import { Elysia } from "elysia";
 import { loadMap } from "./map-loader";
 
-type PresenceState = {
+interface PresenceState {
   userId: string;
   name: string;
   roomId: string;
   x: number;
   y: number;
   updatedAt: number;
-};
+}
 
 const shipMap: ShipMap = loadMap();
 const presence = new Map<string, PresenceState>();
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map((value) => value.trim());
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map((value) =>
+  value.trim()
+);
 
 const app = new Elysia()
   .use(cors({ origin: allowedOrigins?.length ? allowedOrigins : true }))
@@ -24,8 +26,8 @@ const app = new Elysia()
   .get("/config", () => ({
     rtc: {
       provider: "unconfigured",
-      note: "Set up LiveKit/mediasoup and expose tokens here."
-    }
+      note: "Set up LiveKit/mediasoup and expose tokens here.",
+    },
   }))
   .ws("/presence", {
     open(ws) {
@@ -34,13 +36,13 @@ const app = new Elysia()
         JSON.stringify({
           type: "snapshot",
           members: Array.from(presence.values()),
-          map: shipMap
+          map: shipMap,
         })
       );
       ws.send(
         JSON.stringify({
           type: "system",
-          message: "presence socket connected"
+          message: "presence socket connected",
         })
       );
     },
@@ -54,7 +56,7 @@ const app = new Elysia()
         ws.send(
           JSON.stringify({
             type: "error",
-            message: "invalid presence payload"
+            message: "invalid presence payload",
           })
         );
         return;
@@ -70,9 +72,11 @@ const app = new Elysia()
           roomId,
           x: payload.x,
           y: payload.y,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
         });
-        (ws as { data?: { userId?: string } }).data = { userId: payload.userId };
+        (ws as { data?: { userId?: string } }).data = {
+          userId: payload.userId,
+        };
 
         // New protocol
         const joinedMsg = JSON.stringify({
@@ -81,7 +85,7 @@ const app = new Elysia()
           name: payload.name,
           roomId,
           x: payload.x,
-          y: payload.y
+          y: payload.y,
         });
         ws.publish("presence", joinedMsg);
         ws.send(joinedMsg);
@@ -93,7 +97,7 @@ const app = new Elysia()
           name: payload.name,
           roomId,
           x: payload.x,
-          y: payload.y
+          y: payload.y,
         });
         ws.publish("presence", legacyJoin);
       }
@@ -113,7 +117,7 @@ const app = new Elysia()
           ws.send(
             JSON.stringify({
               type: "error",
-              message: validation.reason ?? "Move rejected"
+              message: validation.reason ?? "Move rejected",
             })
           );
           return;
@@ -127,7 +131,7 @@ const app = new Elysia()
           roomId,
           x: to.x,
           y: to.y,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
         });
 
         // New protocol
@@ -137,7 +141,7 @@ const app = new Elysia()
           name: payload.name ?? current.name,
           roomId,
           x: to.x,
-          y: to.y
+          y: to.y,
         });
         ws.publish("presence", movedMsg);
         ws.send(movedMsg);
@@ -149,7 +153,7 @@ const app = new Elysia()
           name: payload.name ?? current.name,
           roomId,
           x: to.x,
-          y: to.y
+          y: to.y,
         });
         ws.publish("presence", legacyMove);
       }
@@ -168,7 +172,7 @@ const app = new Elysia()
           ws.send(
             JSON.stringify({
               type: "error",
-              message: validation.reason ?? "Door toggle rejected"
+              message: validation.reason ?? "Door toggle rejected",
             })
           );
           return;
@@ -188,7 +192,7 @@ const app = new Elysia()
         const doorMsg = JSON.stringify({
           type: "door_state",
           doorId: payload.doorId,
-          open: newState
+          open: newState,
         });
         ws.publish("presence", doorMsg);
         ws.send(doorMsg);
@@ -200,14 +204,14 @@ const app = new Elysia()
         // New protocol
         const leftMsg = JSON.stringify({
           type: "member_left",
-          userId: payload.userId
+          userId: payload.userId,
         });
         ws.publish("presence", leftMsg);
 
         // Legacy compat
         const legacyLeave = JSON.stringify({
           type: "leave",
-          userId: payload.userId
+          userId: payload.userId,
         });
         ws.publish("presence", legacyLeave);
       }
@@ -222,7 +226,7 @@ const app = new Elysia()
           "presence",
           JSON.stringify({
             type: "member_left",
-            userId
+            userId,
           })
         );
 
@@ -231,14 +235,16 @@ const app = new Elysia()
           "presence",
           JSON.stringify({
             type: "leave",
-            userId
+            userId,
           })
         );
       }
-    }
+    },
   });
 
 const port = Number(process.env.PORT ?? 4001);
 app.listen(port);
 
-console.log(`Sameship server listening on http://localhost:${app.server?.port}`);
+console.log(
+  `Sameship server listening on http://localhost:${app.server?.port}`
+);

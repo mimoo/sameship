@@ -1,44 +1,41 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Application,
   Container,
   Graphics,
   Rectangle,
   Text,
-  Texture
+  type Texture,
 } from "pixi.js";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  HEARING_RANGE,
+  type CrewMember,
   getDecorAt,
   getDistance,
   getDoorAt,
   getMapBounds,
   getRoomAt,
+  HEARING_RANGE,
   isAudible,
-  type CrewMember,
-  type ShipMap
+  type ShipMap,
 } from "@/lib/map";
 import {
-  TILE_SIZE,
-  TILE_GAP,
-  TILE_SPAN,
-  PADDING,
-  WALL_WIDTH,
-  HIGHLIGHT_COLOR,
   DOOR_COLOR,
-  getTilePosition,
   getDoorSide,
   getMapPixelSize,
+  getTilePosition,
+  HIGHLIGHT_COLOR,
   loadSpriteTextures,
+  renderDecor,
   renderFloors,
   renderWalls,
-  renderDoors,
-  renderDecor
+  TILE_SIZE,
+  TILE_SPAN,
+  WALL_WIDTH,
 } from "@/lib/pixi-map-renderer";
 
-type ShipMapProps = {
+interface ShipMapProps {
   map: ShipMap;
   crew: CrewMember[];
   localId?: string | null;
@@ -46,7 +43,7 @@ type ShipMapProps = {
   localPosition: { x: number; y: number };
   onTileSelect?: (x: number, y: number, roomId: string) => void;
   onDoorToggle?: (doorId: string) => void;
-};
+}
 
 export default function ShipMap({
   map,
@@ -55,7 +52,7 @@ export default function ShipMap({
   localRoomId,
   localPosition,
   onTileSelect,
-  onDoorToggle
+  onDoorToggle,
 }: ShipMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const appRef = useRef<Application | null>(null);
@@ -75,12 +72,16 @@ export default function ShipMap({
         backgroundAlpha: 0,
         antialias: false,
         resolution: window.devicePixelRatio || 1,
-        autoDensity: true
+        autoDensity: true,
       });
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
       if (cancelled) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
         if (appRef.current === app) {
           appRef.current = null;
         }
@@ -102,7 +103,11 @@ export default function ShipMap({
     return () => {
       cancelled = true;
       if (initializedRef.current) {
-        app.destroy(true, { children: true, texture: false, textureSource: false });
+        app.destroy(true, {
+          children: true,
+          texture: false,
+          textureSource: false,
+        });
       }
       if (appRef.current === app) {
         appRef.current = null;
@@ -111,7 +116,9 @@ export default function ShipMap({
   }, []);
 
   useEffect(() => {
-    if (!ready || !appRef.current) return;
+    if (!(ready && appRef.current)) {
+      return;
+    }
 
     const app = appRef.current;
     const stage = app.stage;
@@ -120,7 +127,9 @@ export default function ShipMap({
     const renderMap = async () => {
       const textures = texturesRef.current ?? (await loadSpriteTextures());
       texturesRef.current = textures;
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
       stage.removeChildren().forEach((child) => {
         child.destroy({ children: true });
@@ -144,7 +153,7 @@ export default function ShipMap({
       const local = {
         roomId: localRoomId,
         x: localPosition.x,
-        y: localPosition.y
+        y: localPosition.y,
       };
       const localRoom = map.rooms.find((room) => room.id === localRoomId);
       const highlightAllHands = localRoom?.type === "ALL_HANDS";
@@ -153,8 +162,11 @@ export default function ShipMap({
           .filter(
             (door) =>
               localRoom &&
-              (door.roomId === localRoom.id || door.connectsTo === localRoom.id) &&
-              Math.abs(door.x - localPosition.x) + Math.abs(door.y - localPosition.y) <= 1
+              (door.roomId === localRoom.id ||
+                door.connectsTo === localRoom.id) &&
+              Math.abs(door.x - localPosition.x) +
+                Math.abs(door.y - localPosition.y) <=
+                1
           )
           .map((door) => door.doorId ?? door.id)
       );
@@ -180,7 +192,7 @@ export default function ShipMap({
           if (room && !isBlocked) {
             const hitTile = new Graphics();
             hitTile.rect(0, 0, TILE_SIZE, TILE_SIZE);
-            hitTile.fill({ color: 0x000000, alpha: 0.001 });
+            hitTile.fill({ color: 0x00_00_00, alpha: 0.001 });
             hitTile.x = position.x;
             hitTile.y = position.y;
             hitTile.eventMode = "static";
@@ -199,7 +211,8 @@ export default function ShipMap({
 
           if (room?.id === localRoomId) {
             const distance = getDistance({ x, y }, localPosition);
-            const inRange = highlightAllHands || distance <= HEARING_RANGE + 0.2;
+            const inRange =
+              highlightAllHands || distance <= HEARING_RANGE + 0.2;
             if (inRange) {
               const glow = new Graphics();
               glow.rect(0, 0, TILE_SIZE, TILE_SIZE);
@@ -218,7 +231,9 @@ export default function ShipMap({
       // Door rendering: use shared door lights + add game-specific hitboxes and near-door indicators
       (map.doors ?? []).forEach((door) => {
         const side = getDoorSide(map, door);
-        if (!side) return;
+        if (!side) {
+          return;
+        }
         const position = getTilePosition(door.x, door.y);
         const thickness = WALL_WIDTH;
         const length = Math.round(TILE_SIZE * 0.9);
@@ -253,18 +268,26 @@ export default function ShipMap({
         const lightSize = Math.max(8, Math.round(TILE_SIZE * 0.26));
         let lightX = position.x + TILE_SIZE / 2 - lightSize / 2;
         let lightY = position.y + TILE_SIZE / 2 - lightSize / 2;
-        if (side === "top") lightY = position.y + 2;
-        if (side === "bottom") lightY = position.y + TILE_SIZE - lightSize - 2;
-        if (side === "left") lightX = position.x + 2;
-        if (side === "right") lightX = position.x + TILE_SIZE - lightSize - 2;
+        if (side === "top") {
+          lightY = position.y + 2;
+        }
+        if (side === "bottom") {
+          lightY = position.y + TILE_SIZE - lightSize - 2;
+        }
+        if (side === "left") {
+          lightX = position.x + 2;
+        }
+        if (side === "right") {
+          lightX = position.x + TILE_SIZE - lightSize - 2;
+        }
 
         const roomLight = new Graphics();
         roomLight.roundRect(lightX, lightY, lightSize, lightSize, 2);
         roomLight.fill({
           color: door.open ? HIGHLIGHT_COLOR : DOOR_COLOR,
-          alpha: isNear ? 1 : 0.9
+          alpha: isNear ? 1 : 0.9,
         });
-        roomLight.stroke({ width: 1.2, color: 0x0b101e, alpha: 0.95 });
+        roomLight.stroke({ width: 1.2, color: 0x0b_10_1e, alpha: 0.95 });
         roomLight.eventMode = "none";
         doorLayer.addChild(roomLight);
 
@@ -293,8 +316,12 @@ export default function ShipMap({
 
       // Crew rendering (game-specific)
       const orderedCrew = [...crew].sort((a, b) => {
-        if (a.id === localId) return 1;
-        if (b.id === localId) return -1;
+        if (a.id === localId) {
+          return 1;
+        }
+        if (b.id === localId) {
+          return -1;
+        }
         return a.name.localeCompare(b.name);
       });
 
@@ -304,8 +331,12 @@ export default function ShipMap({
         const centerY = position.y + TILE_SIZE / 2;
         const isSelf = member.id === localId;
         const isInRange = inRangeIds.has(member.id);
-        const fill = isSelf ? 0xffb86b : isInRange ? 0x7cffc4 : 0x5b8fa8;
-        const border = isSelf ? 0xffd28a : isInRange ? 0x7cffc4 : 0x8faabb;
+        const fill = isSelf ? 0xff_b8_6b : isInRange ? 0x7c_ff_c4 : 0x5b_8f_a8;
+        const border = isSelf
+          ? 0xff_d2_8a
+          : isInRange
+            ? 0x7c_ff_c4
+            : 0x8f_aa_bb;
         const decorAt = getDecorAt(map, member.x, member.y);
         const isSitting = decorAt?.kind === "chair";
 
@@ -358,7 +389,7 @@ export default function ShipMap({
             );
           }
           innerHex.poly(innerPoints);
-          innerHex.fill({ color: 0xffffff, alpha: 0.25 });
+          innerHex.fill({ color: 0xff_ff_ff, alpha: 0.25 });
           characterLayer.addChild(innerHex);
         }
 
@@ -367,8 +398,8 @@ export default function ShipMap({
           style: {
             fontFamily: '"Press Start 2P", system-ui',
             fontSize: 6,
-            fill: isSelf ? 0xffd28a : isInRange ? 0x7cffc4 : 0xa0accf
-          }
+            fill: isSelf ? 0xff_d2_8a : isInRange ? 0x7c_ff_c4 : 0xa0_ac_cf,
+          },
         });
         label.x = centerX - label.width / 2;
         label.y = position.y + TILE_SIZE + 4;
@@ -387,9 +418,9 @@ export default function ShipMap({
           style: {
             fontFamily: '"Orbitron", "Press Start 2P", system-ui',
             fontSize: 7,
-            fill: 0x5b7fa1,
-            letterSpacing: 1.5
-          }
+            fill: 0x5b_7f_a1,
+            letterSpacing: 1.5,
+          },
         });
         rl.x = pos.x + TILE_SIZE / 2 - rl.width / 2;
         rl.y = pos.y + TILE_SIZE / 2 - rl.height / 2;
@@ -415,7 +446,17 @@ export default function ShipMap({
     return () => {
       cancelled = true;
     };
-  }, [bounds, crew, localId, localPosition, localRoomId, map, onDoorToggle, onTileSelect, ready]);
+  }, [
+    bounds,
+    crew,
+    localId,
+    localPosition,
+    localRoomId,
+    map,
+    onDoorToggle,
+    onTileSelect,
+    ready,
+  ]);
 
   return (
     <div className="ship-map">

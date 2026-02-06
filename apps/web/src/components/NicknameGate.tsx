@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { CALLSIGN_KEY, ensureGuestId } from "@/lib/guest";
 
-export default function NicknameGate({ children }: { children: React.ReactNode }) {
+export default function NicknameGate({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [callsign, setCallsign] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -23,7 +27,7 @@ export default function NicknameGate({ children }: { children: React.ReactNode }
           <div className="panel-header">
             <span className="panel-title">Booting</span>
           </div>
-          <p className="text-sm text-[#b5c0e6]">Calibrating ship systems...</p>
+          <p className="text-[#b5c0e6] text-sm">Calibrating ship systems...</p>
         </div>
       </main>
     );
@@ -37,28 +41,34 @@ export default function NicknameGate({ children }: { children: React.ReactNode }
             <span className="panel-title">Callsign required</span>
             <span className="badge">Guest mode</span>
           </div>
-          <p className="mt-0 mb-4 text-sm leading-relaxed text-[#b5c0e6]">
-            Set a nickname to hop aboard. This keeps the crew list readable while
-            we iterate on auth.
+          <p className="mt-0 mb-4 text-[#b5c0e6] text-sm leading-relaxed">
+            Set a nickname to hop aboard. This keeps the crew list readable
+            while we iterate on auth.
           </p>
           <form
+            className="grid gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               const form = event.currentTarget;
-              const input = form.elements.namedItem("callsign") as HTMLInputElement | null;
-              if (!input) return;
+              const input = form.elements.namedItem(
+                "callsign"
+              ) as HTMLInputElement | null;
+              if (!input) {
+                return;
+              }
               const trimmed = input.value.trim();
-              if (!trimmed) return;
+              if (!trimmed) {
+                return;
+              }
               localStorage.setItem(CALLSIGN_KEY, trimmed);
               ensureGuestId();
               setCallsign(trimmed);
             }}
-            className="grid gap-3"
           >
             <input
+              className="rounded-xl border border-[#00d9ff]/30 bg-[#050a18]/80 px-3.5 py-3 font-[family-name:var(--font-body)] text-[#f6f8ff] placeholder-[#b5c0e6]/50 outline-none transition-colors focus:border-[#00d9ff]/60 focus:ring-1 focus:ring-[#00d9ff]/30"
               name="callsign"
               placeholder="e.g. Nova, Drift, Echo"
-              className="rounded-xl border border-[#00d9ff]/30 bg-[#050a18]/80 px-3.5 py-3 font-[family-name:var(--font-body)] text-[#f6f8ff] placeholder-[#b5c0e6]/50 outline-none transition-colors focus:border-[#00d9ff]/60 focus:ring-1 focus:ring-[#00d9ff]/30"
             />
             <button className="button" type="submit">
               Board ship
